@@ -30,12 +30,12 @@ public sealed class MoneyRoundingTests
     }
 
     [Theory]
-    [InlineData(2.229, MidpointRounding.ToZero, 2.22)]
-    [InlineData(-2.229, MidpointRounding.ToZero, -2.22)]
-    [InlineData(2.221, MidpointRounding.ToPositiveInfinity, 2.23)]
-    [InlineData(2.229, MidpointRounding.ToNegativeInfinity, 2.22)]
-    public void Directed_rounding_modes_are_supported(double raw, MidpointRounding mode, double expected) =>
-        Assert.Equal(Dkk((decimal)expected), Dkk((decimal)raw).Round(mode));
+    [InlineData("2.229", MidpointRounding.ToZero, "2.22")]
+    [InlineData("-2.229", MidpointRounding.ToZero, "-2.22")]
+    [InlineData("2.221", MidpointRounding.ToPositiveInfinity, "2.23")]
+    [InlineData("2.229", MidpointRounding.ToNegativeInfinity, "2.22")]
+    public void Directed_rounding_modes_are_supported(string raw, MidpointRounding mode, string expected) =>
+        Assert.Equal(Dkk(Exact(expected)), Dkk(Exact(raw)).Round(mode));
 
     [Fact]
     public void Floor_ceiling_and_truncate_are_named_shortcuts()
@@ -106,20 +106,20 @@ public sealed class MoneyRoundingTests
     }
 
     [Theory]
-    [InlineData("CHF", 12.34, 12.35)]  // cash rounds to 0.05
-    [InlineData("CHF", 12.32, 12.30)]
-    [InlineData("DKK", 12.30, 12.50)]  // cash rounds to 0.50
-    [InlineData("DKK", 12.20, 12.00)]
-    [InlineData("MRU", 1.37, 1.40)]    // cash rounds to 0.20, one khoum
-    [InlineData("MRU", 1.29, 1.20)]
-    [InlineData("NOK", 12.40, 12.00)]  // cash rounds to whole kroner
-    [InlineData("USD", 12.34, 12.34)]  // no special cash rounding
-    public void Cash_rounding_uses_the_smallest_payable_amount(string code, double raw, double expected)
+    [InlineData("CHF", "12.34", "12.35")]  // cash rounds to 0.05
+    [InlineData("CHF", "12.32", "12.30")]
+    [InlineData("DKK", "12.30", "12.50")]  // cash rounds to 0.50
+    [InlineData("DKK", "12.20", "12.00")]
+    [InlineData("MRU", "1.37", "1.40")]    // cash rounds to 0.20, one khoum
+    [InlineData("MRU", "1.29", "1.20")]
+    [InlineData("NOK", "12.40", "12.00")]  // cash rounds to whole kroner
+    [InlineData("USD", "12.34", "12.34")]  // no special cash rounding
+    public void Cash_rounding_uses_the_smallest_payable_amount(string code, string raw, string expected)
     {
         var currency = Currency.FromCode(code);
-        Money value = new((decimal)raw, currency);
+        Money value = new(Exact(raw), currency);
 
-        Assert.Equal((decimal)expected, value.RoundToCash().Amount);
+        Assert.Equal(Exact(expected), value.RoundToCash().Amount);
     }
 
     [Fact]

@@ -18,13 +18,20 @@ updates:
         patterns:
           - "Microsoft.EntityFrameworkCore*"
     ignore:
-      # Pinned deliberately below the SDK's own Roslyn so the analyzer package stays loadable by
-      # older tooling — see src/Riddersholm.Money.Generators. Raising it is a compatibility decision.
-      # Analyzers is listed too: a major bump of it drags CSharp along in one "multi" PR, which is how
-      # #12 proposed Roslyn 5.9 despite the CSharp rule.
+      # Pinned deliberately to the .NET 10 SDK's compiler (5.9) so the generator still loads for
+      # consumers on the .NET 10 LTS SDK — see the comment in Directory.Packages.props. In Roslyn's
+      # versioning a *minor* bump is a newer compiler (5.12 is the .NET 11 SDK's), which is exactly the
+      # break, so minor bumps are ignored as well as major ones. Raising it is a compatibility decision.
+      # Analyzers keeps its major-only rule: a major bump of it drags CSharp along in one "multi" PR,
+      # which is how #12 proposed Roslyn 5.9 despite the CSharp rule.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+        update-types: ["version-update:semver-major"]
+      # EF Core's major version follows .NET's, and each major targets only its own runtime: the
+      # net10.0 build has to stay on EF Core 10 and the net11.0 build on EF Core 11. A major bump
+      # arrives with a new target framework, which is a deliberate change rather than an update.
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

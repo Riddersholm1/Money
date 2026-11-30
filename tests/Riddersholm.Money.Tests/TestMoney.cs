@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Riddersholm.Money.Tests;
 
 /// <summary>
@@ -25,6 +27,26 @@ internal static class TestMoney
 
     /// <summary>An amount in Danish kroner.</summary>
     public static Money Dkk(decimal amount) => new(amount, Currency.DKK);
+
+    /// <summary>The decimal written in <paramref name="text"/>, exactly — for amounts in theory tables.</summary>
+    /// <remarks>
+    /// <para>
+    /// An attribute cannot hold a <see cref="decimal"/> constant, so <c>[InlineData]</c> tables used to
+    /// carry amounts as <see cref="double"/> and cast them. That only ever worked because the cast used
+    /// to round to 15 significant digits, which happened to give back the literal's text. .NET 11 made
+    /// the conversion exact: <c>(decimal)1.30</c> is now <c>1.3000000000000000444089209850</c>, which is
+    /// no longer the midpoint the test was written to exercise, and <c>(decimal)12.34</c> no longer equals
+    /// <c>12.34m</c>. Fourteen theories failed on .NET 11 alone, and any that still passed were doing so
+    /// on inputs their author never wrote.
+    /// </para>
+    /// <para>
+    /// Text has no such gap: it is parsed straight into a decimal, so the table means the same thing on
+    /// every runtime. Only a sign and a decimal point are accepted, so a typo cannot quietly turn into a
+    /// different amount.
+    /// </para>
+    /// </remarks>
+    public static decimal Exact(string text) =>
+        decimal.Parse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
     private static Currency RegisterFifths()
     {

@@ -34,11 +34,11 @@ public sealed class ProductionReadinessTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Money>(json));
 
     [Theory]
-    [InlineData("""{"amount":"-1234.50","currency":"DKK"}""", -1234.50)]
-    [InlineData("""{"amount":"0.001","currency":"KWD"}""", 0.001)]
-    [InlineData("\"-1234.50 DKK\"", -1234.50)]
-    public void P1_well_formed_quoted_amounts_still_read(string json, double expected) =>
-        Assert.Equal((decimal)expected, JsonSerializer.Deserialize<Money>(json).Amount);
+    [InlineData("""{"amount":"-1234.50","currency":"DKK"}""", "-1234.50")]
+    [InlineData("""{"amount":"0.001","currency":"KWD"}""", "0.001")]
+    [InlineData("\"-1234.50 DKK\"", "-1234.50")]
+    public void P1_well_formed_quoted_amounts_still_read(string json, string expected) =>
+        Assert.Equal(TestMoney.Exact(expected), JsonSerializer.Deserialize<Money>(json).Amount);
 
     [Fact]
     public void P1_a_money_dictionary_key_must_be_in_round_trip_form()

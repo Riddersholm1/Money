@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>Riddersholm.Money</RootNamespace>
     <AssemblyName>Riddersholm.Money</AssemblyName>
     <PackageId>Riddersholm.Money</PackageId>
@@ -17,7 +17,7 @@
     <NoWarn>$(NoWarn);RS0041</NoWarn>
   </PropertyGroup>
 
-  <!-- No PackageReferences: System.Text.Json ships in the net10.0 shared framework. -->
+  <!-- No PackageReferences: System.Text.Json ships in the net10.0 and net11.0 shared frameworks. -->
 
   <PropertyGroup>
     <!-- Emit Currency members and the metadata table into this assembly rather than extension members. -->

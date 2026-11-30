@@ -390,20 +390,20 @@ public sealed class BankingInvariantTests
     /// shape MRU had before the table moved to ISO's hundredths; MGA's cash is whole ariary.
     /// </summary>
     [Theory]
-    [InlineData("QFI", 1.37, 1.4)]   // 1.37 is not a whole fifth; the payable amount is 1.4
-    [InlineData("QFI", 1.30, 1.2)]   // 6.5 fifths, exactly between — banker's rounding takes the even 6
-    [InlineData("QFI", 1.50, 1.6)]   // 7.5 fifths — ToEven takes 8, so the tie breaks the other way
-    [InlineData("QFI", 0.05, 0.0)]
-    [InlineData("QFI", 2.00, 2.0)]
-    [InlineData("MGA", 1.37, 1.0)]   // MGA cash is whole ariary
-    [InlineData("MGA", 1.60, 2.0)]
-    public void Fifth_unit_currencies_round_cash_to_a_payable_amount(string code, double raw, double expected)
+    [InlineData("QFI", "1.37", "1.4")]   // 1.37 is not a whole fifth; the payable amount is 1.4
+    [InlineData("QFI", "1.30", "1.2")]   // 6.5 fifths, exactly between — banker's rounding takes the even 6
+    [InlineData("QFI", "1.50", "1.6")]   // 7.5 fifths — ToEven takes 8, so the tie breaks the other way
+    [InlineData("QFI", "0.05", "0.0")]
+    [InlineData("QFI", "2.00", "2.0")]
+    [InlineData("MGA", "1.37", "1.0")]   // MGA cash is whole ariary
+    [InlineData("MGA", "1.60", "2.0")]
+    public void Fifth_unit_currencies_round_cash_to_a_payable_amount(string code, string raw, string expected)
     {
         _ = TestMoney.Fifths;
         var currency = Currency.FromCode(code);
-        Money rounded = new Money((decimal)raw, currency).RoundToCash();
+        Money rounded = new Money(TestMoney.Exact(raw), currency).RoundToCash();
 
-        Assert.Equal((decimal)expected, rounded.Amount);
+        Assert.Equal(TestMoney.Exact(expected), rounded.Amount);
         Assert.True(rounded.IsCanonical);
     }
 

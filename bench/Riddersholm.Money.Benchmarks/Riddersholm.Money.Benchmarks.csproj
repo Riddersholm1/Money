@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
-    <!-- NodaMoney ships lib/net10.0, so the comparison runs natively with no shims. -->
+    <!-- NodaMoney ships lib/net11.0, so the comparison runs natively with no shims. -->
     <PackageReference Include="NodaMoney" />
   </ItemGroup>
 

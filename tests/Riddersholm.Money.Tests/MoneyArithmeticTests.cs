@@ -192,4 +192,20 @@ public sealed class MoneyArithmeticTests
     [Fact]
     public void Constructing_from_a_code_matches_constructing_from_a_currency() =>
         Assert.Equal(Dkk(100m), new Money(100m, "DKK"));
+
+    [Fact]
+    public void The_conversion_the_double_operators_recommend_gives_the_quoted_rate_on_every_runtime()
+    {
+        // Money * double is a compile error whose message tells the caller how to convert instead. It used
+        // to say "(decimal)rate", which gave 1.1 on .NET 10 and gives 1.1000000000000000888178419700 on
+        // .NET 11, where the conversion became exact — so following the advice put a visible error into
+        // the amount. This runs on both runtimes the package ships for and pins that the advice now given
+        // produces the rate the caller meant on each.
+        double rate = 1.1;
+
+        Money total = Dkk(100m) * Math.Round((decimal)rate, 6);
+
+        Assert.Equal(Dkk(110m), total);
+        Assert.Equal("110.00 DKK", total.ToString(null, System.Globalization.CultureInfo.InvariantCulture));
+    }
 }

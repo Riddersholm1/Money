@@ -3,30 +3,51 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="Build / packaging">
-    <!--
-      10.0.301 brought in Microsoft.Build.Tasks.Git with GHSA-23fw-v26w-5fgq (NU1902), which the
-      dependency-audit job turns into a failed build.
-    -->
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.403" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Source generator">
     <!--
-      Deliberately pinned below the SDK's own Roslyn (5.x). A generator referencing 4.14 loads into
-      any compiler >= 17.14 / SDK 9+, which keeps the analyzer package usable from older tooling.
-      Moving to 5.x would make Riddersholm.Money.Generators fail to load (CS9057) for every consumer
-      on an older compiler, so Dependabot ignores major bumps of both packages; raise them on purpose.
+      Microsoft.CodeAnalysis.CSharp is the Roslyn API the generator compiles against, and it is the
+      oldest compiler the generator can load into: a consumer whose compiler is older than this version
+      gets CS9057 and no generated currencies. 5.9.0 is the compiler in the .NET 10 SDK's latest feature
+      band (10.0.4xx), so the package keeps working for consumers who stay on the .NET 10 LTS SDK.
+
+      It is therefore deliberately NOT the newest Roslyn. 5.12.0 ships with the .NET 11 SDK, and moving
+      to it would make the generator fail to load for every .NET 10 SDK user — a breaking change for a
+      package that otherwise still supports them. Dependabot ignores minor and major bumps of it for
+      that reason: in Roslyn's versioning a minor bump is a new compiler, which is exactly the break.
+      Raise it on purpose, when the oldest SDK this repository supports moves.
+
+      Microsoft.CodeAnalysis.Analyzers is different: it only analyses the generator's own source while
+      this repository builds, with PrivateAssets="all", so it never reaches a consumer and can follow
+      the SDK's compiler rather than the generator's floor.
     -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
   </ItemGroup>
-  <ItemGroup Label="Entity Framework Core">
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+  <!--
+    EF Core's major version follows .NET's, and EF Core 11 targets net11.0 only. The EF Core package
+    therefore depends on EF Core 10 from its net10.0 build and on EF Core 11 from its net11.0 build, so
+    an application on the .NET 10 LTS keeps working without being pushed onto a runtime it has not
+    chosen. Dependabot ignores major bumps of these for the same reason: the next major arrives with a
+    new target framework, and that is a deliberate change rather than a version bump.
+  -->
+  <ItemGroup Label="Entity Framework Core (net10.0)" Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup Label="Entity Framework Core (net11.0)" Condition="'$(TargetFramework)' != 'net10.0'">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="SQLite (test-only)">
     <!--
-      EF Core's SQLite provider still resolves SQLitePCLRaw 2.1.11, which carries GHSA-2m69-gcr7-jv3q.
-      Transitive pinning lifts it to a patched build. Test-only: no shipped package depends on SQLite.
+      EF Core 10's SQLite provider still resolves SQLitePCLRaw 2.1.13, which carries GHSA-2m69-gcr7-jv3q.
+      Transitive pinning lifts it to a patched build. EF Core 11 already depends on 3.0.5, so on net11.0
+      these pins only restate what it asks for. Test-only: no shipped package depends on SQLite.
     -->
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.5" />
@@ -40,7 +61,7 @@
       registering the coverage extension failed every test run with a TypeLoadException and the
       pipeline had to go without coverage.
     -->
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!--
       FsCheck.Xunit targets xunit.extensibility.execution [2.4.1, 3.0.0) and is therefore xUnit v2
@@ -49,7 +70,14 @@
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
   </ItemGroup>
   <ItemGroup Label="Benchmarks">
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="NodaMoney" Version="2.9.0" />
+    <!--
+      A preview on purpose, and only here. The latest stable BenchmarkDotNet, 0.15.8, predates .NET 11
+      and does not recognise its runtime: every run on net11.0 ends in "NotImplementedException:
+      GetRuntimeVersion not implemented for NotRecognized" before a single benchmark starts. 0.16.0's
+      previews do, and the benchmarks exist to measure the build consumers on .NET 11 load. Nothing that
+      ships depends on it. Move to 0.16.0 when it is released.
+    -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+    <PackageVersion Include="NodaMoney" Version="2.11.0" />
   </ItemGroup>
 </Project>

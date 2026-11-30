@@ -2,8 +2,8 @@
 
   <!--
     Repository-wide defaults. Deliberately does NOT set TargetFramework, and this is not an oversight:
-    the shipped packages target net10.0 while Riddersholm.Money.Generators must target netstandard2.0,
-    because that is what the Roslyn compiler can load an analyzer from.
+    the shipped packages target net10.0 and net11.0 while Riddersholm.Money.Generators must target
+    netstandard2.0, because that is what the Roslyn compiler can load an analyzer from.
 
     A repo-wide default would be silently wrong for exactly one project — and wrong in the worst way,
     since the generator would still compile and only fail when the compiler tried to load it. Every
