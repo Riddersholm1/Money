@@ -6,28 +6,36 @@ namespace Riddersholm.Money.Generators.Json;
 /// <summary>A small recursive-descent JSON reader. See <see cref="JsonValue"/> for why this exists.</summary>
 internal static class JsonParser
 {
-    /// <summary>Parses <paramref name="text"/>, or returns <see langword="null"/> if it is not valid JSON.</summary>
-    public static JsonValue? Parse(string text)
+    /// <summary>Parses <paramref name="text"/>, reporting whether it is valid JSON.</summary>
+    /// <remarks>
+    /// A <see langword="bool"/> and an <see langword="out"/> value rather than a nullable result, because
+    /// <see cref="JsonValue"/> is a union and a union's <c>null</c> pattern tests its <em>contents</em>:
+    /// <c>parsed is null</c> on a <c>JsonValue?</c> would be true both for text that failed to parse and for
+    /// the perfectly valid document <c>null</c>. The two deserve different diagnostics — invalid JSON
+    /// against a file with no currencies — so they are kept apart here rather than by a pattern subtle
+    /// enough to be "simplified" back into the wrong one.
+    /// </remarks>
+    public static bool TryParse(string text, out JsonValue value)
     {
         try
         {
             int index = 0;
-            JsonValue value = ParseValue(text, ref index);
+            value = ParseValue(text, ref index);
             SkipWhitespace(text, ref index);
-            return index == text.Length ? value : null;
+
+            if (index == text.Length)
+            {
+                return true;
+            }
         }
-        catch (FormatException)
+        catch (Exception exception) when (exception is FormatException or IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
-            return null;
+            // Malformed text: a bad token, or the cursor running off the end of a truncated document.
+            // Either way it is not JSON, which is the answer, not an error.
         }
-        catch (IndexOutOfRangeException)
-        {
-            return null;
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            return null;
-        }
+
+        value = JsonValue.Null;
+        return false;
     }
 
     private static JsonValue ParseValue(string text, ref int index)
@@ -49,13 +57,13 @@ internal static class JsonParser
             case '[':
                 return ParseArray(text, ref index);
             case '"':
-                return JsonValue.From(ParseString(text, ref index));
+                return ParseString(text, ref index);
             case 't':
                 ExpectLiteral(text, ref index, "true");
-                return JsonValue.From(true);
+                return true;
             case 'f':
                 ExpectLiteral(text, ref index, "false");
-                return JsonValue.From(false);
+                return false;
             case 'n':
                 ExpectLiteral(text, ref index, "null");
                 return JsonValue.Null;
@@ -66,14 +74,14 @@ internal static class JsonParser
 
     private static JsonValue ParseObject(string text, ref int index)
     {
-        Dictionary<string, JsonValue> result = new(StringComparer.Ordinal);
+        Dictionary<string, JsonValue> result = [with(StringComparer.Ordinal)];
         index++; // '{'
 
         SkipWhitespace(text, ref index);
         if (text[index] == '}')
         {
             index++;
-            return JsonValue.From(result);
+            return result;
         }
 
         while (true)
@@ -90,7 +98,7 @@ internal static class JsonParser
             char c = text[index++];
             if (c == '}')
             {
-                return JsonValue.From(result);
+                return result;
             }
 
             if (c != ',')
@@ -109,7 +117,7 @@ internal static class JsonParser
         if (text[index] == ']')
         {
             index++;
-            return JsonValue.From(result);
+            return result;
         }
 
         while (true)
@@ -120,7 +128,7 @@ internal static class JsonParser
             char c = text[index++];
             if (c == ']')
             {
-                return JsonValue.From(result);
+                return result;
             }
 
             if (c != ',')
@@ -199,15 +207,15 @@ internal static class JsonParser
 
         string literal = text.Substring(start, index - start);
 
-        // Integers are kept exact; see JsonValue.From(long).
+        // Integers are kept exact, as a long rather than a double; see JsonValue.TryGetInt64.
         if (literal.IndexOfAny(['.', 'e', 'E']) < 0
             && long.TryParse(literal, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long integer))
         {
-            return JsonValue.From(integer);
+            return integer;
         }
 
         return double.TryParse(literal, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
-            ? JsonValue.From(value)
+            ? value
             : throw new FormatException($"'{literal}' is not a number.");
     }
 

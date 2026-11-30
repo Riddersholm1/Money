@@ -2,8 +2,8 @@
 
   <!--
     Repository-wide defaults. Deliberately does NOT set TargetFramework, and this is not an oversight:
-    the shipped packages target net10.0 while Riddersholm.Money.Generators must target netstandard2.0,
-    because that is what the Roslyn compiler can load an analyzer from.
+    the shipped packages target net10.0 and net11.0 while Riddersholm.Money.Generators must target
+    netstandard2.0, because that is what the Roslyn compiler can load an analyzer from.
 
     A repo-wide default would be silently wrong for exactly one project — and wrong in the worst way,
     since the generator would still compile and only fail when the compiler tried to load it. Every
@@ -11,8 +11,21 @@
     props beside it, so nothing here is missing.
   -->
 
+  <!--
+    C# 15 for every target, stated as a number rather than "latest" so that moving global.json to a
+    newer SDK cannot change the language underneath the code without a reviewed edit here.
+
+    That is one version above net10.0's default (C# 14), deliberately: the shipped net10.0 assemblies
+    are built from the same source as the net11.0 ones, and the C# 15 features this repository uses
+    are either pure compiler features (collection expression arguments) or are internal to the
+    netstandard2.0 generator with their marker types polyfilled (union types; see CompilerPolyfills.cs).
+    None of them appears in a public signature, so a consumer on the .NET 10 SDK — whose compiler
+    knows only C# 14 — sees exactly the API it saw before. Keep it that way: in public API, a union
+    type would reach that compiler as a plain struct with no conversions or exhaustive matching, and a
+    closed class's constructors carry a CompilerFeatureRequired attribute that it refuses.
+  -->
   <PropertyGroup>
-    <LangVersion>latest</LangVersion>
+    <LangVersion>15</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -58,7 +71,7 @@
       (-p:Version in pipeline.yml), so the tag is the single source of truth for what is published; the
       pipeline warns when the two disagree. Add a VersionSuffix (rc.1, beta.1) for a pre-release.
     -->
-    <VersionPrefix>1.1.0</VersionPrefix>
+    <VersionPrefix>1.2.0</VersionPrefix>
     <!-- Matches the identity on Riddersholm.Resultify and Riddersholm.EventBus. -->
     <Authors>Jesper Bruhn Riddersholm</Authors>
     <Company>Jesper Bruhn Riddersholm</Company>

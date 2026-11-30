@@ -21,7 +21,13 @@ permissions:
   contents: read # the publish job adds id-token for OIDC
 
 env:
-  DOTNET_VERSION: "10.0.x"
+  # Both SDKs, for different reasons. global.json selects the .NET 11 SDK, which builds every target.
+  # The .NET 10 SDK is installed for the runtime it carries: the packages ship a net10.0 build as well
+  # as a net11.0 one, and the tests run against both, so the build .NET 10 LTS consumers load is
+  # exercised on the runtime they run it on. setup-dotnet reads one version per line.
+  DOTNET_VERSION: |
+    10.0.x
+    11.0.x
   DOTNET_QUALITY: "ga"
   CONFIGURATION: Release
   DOTNET_NOLOGO: true
@@ -39,7 +45,7 @@ jobs:
           fetch-depth: 0 # full history for SourceLink / versioning
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6.0.0
+        uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           dotnet-quality: ${{ env.DOTNET_QUALITY }}
@@ -88,8 +94,14 @@ jobs:
 
       # Arguments after `--` go to the test applications. The report and coverage options come from
       # extensions every test project references (xunit.v3 and Microsoft.Testing.Extensions.CodeCoverage,
-      # via tests/Directory.Build.props); both land in each project's TestResults directory, which the
-      # globs below pick up.
+      # via tests/Directory.Build.props).
+      #
+      # The .NET 11 SDK writes each test application's results under the artifacts layout, in
+      # artifacts/test/<project>/<configuration>_<framework>/, so every project and framework keeps its
+      # own report. The .NET 10 SDK wrote them all to one TestResults folder in the working directory,
+      # under the same file names, and the globs below were written for that; on .NET 11 they would have
+      # matched nothing, and both steps tolerate an empty match, so the run would have stayed green with
+      # no test report and no coverage. Each step now fails on an empty match instead of shrugging.
       - name: Test
         run: >
           dotnet test --no-build -c ${{ env.CONFIGURATION }} --
@@ -101,14 +113,22 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: test-results
-          path: "**/TestResults/*.trx"
+          path: artifacts/test/**/*.trx
+          if-no-files-found: error
+
+      - name: Check coverage was written
+        if: always()
+        run: |
+          count=$(find artifacts/test -name coverage.cobertura.xml | wc -l)
+          echo "Found $count coverage report(s)."
+          [ "$count" -gt 0 ] || { echo "::error::No coverage.cobertura.xml under artifacts/test; the Codecov upload would be empty."; exit 1; }
 
       - name: Upload coverage to Codecov
         if: always()
         uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: "**/TestResults/coverage.cobertura.xml"
+          files: artifacts/test/**/coverage.cobertura.xml
           fail_ci_if_error: false
 
       # The README claims the library is trimming- and NativeAOT-clean. This is the proof: it publishes a
@@ -116,10 +136,17 @@ jobs:
       # fails here rather than in someone's production deployment. PublishAot and TrimMode are set in
       # the project; passing them with -p: would reach the netstandard2.0 generator, which cannot be
       # AOT-compiled.
+      #
+      # Once per target framework: each package carries a net10.0 and a net11.0 assembly, and the trimmer
+      # and ILCompiler of each runtime see a different library, so passing on one proves nothing about
+      # the other. Publishing a multi-targeted project needs -f, and the output folder names the framework.
       - name: NativeAOT & trimming gate
         run: |
-          dotnet publish tests/Riddersholm.Money.AotTests -c ${{ env.CONFIGURATION }} -r linux-x64
-          ./artifacts/publish/Riddersholm.Money.AotTests/release_linux-x64/Riddersholm.Money.AotTests
+          set -euo pipefail
+          for framework in net10.0 net11.0; do
+            dotnet publish tests/Riddersholm.Money.AotTests -c ${{ env.CONFIGURATION }} -r linux-x64 -f "$framework"
+            "./artifacts/publish/Riddersholm.Money.AotTests/release_${framework}_linux-x64/Riddersholm.Money.AotTests"
+          done
 
       # Packs every project under src/ — Riddersholm.Money, .Generators and .EntityFrameworkCore — so there
       # is no per-project list to keep in sync. Packing the solution instead would also visit the
@@ -148,6 +175,15 @@ jobs:
             [ -f "$nupkg" ] || { echo "::error::Missing package $nupkg"; exit 1; }
             for entry in README.md LICENSE icon.png; do
               unzip -l "$nupkg" | grep -q " $entry\$" || { echo "::error::$nupkg does not contain $entry"; exit 1; }
+            done
+          done
+          # The two packages that ship an assembly must carry it for both frameworks. A pack that quietly
+          # dropped one would still restore everywhere (NuGet would hand .NET 11 consumers the net10.0
+          # build), so nothing downstream would notice.
+          for id in Riddersholm.Money Riddersholm.Money.EntityFrameworkCore; do
+            for framework in net10.0 net11.0; do
+              unzip -l "artifacts/nuget/$id.${{ steps.version.outputs.VERSION }}.nupkg" | grep -q " lib/$framework/$id.dll\$" \
+                || { echo "::error::$id is missing lib/$framework/$id.dll"; exit 1; }
             done
           done
           unzip -p "artifacts/nuget/Riddersholm.Money.${{ steps.version.outputs.VERSION }}.nupkg" Riddersholm.Money.nuspec > core.nuspec
@@ -186,7 +222,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6.0.0
+        uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           dotnet-quality: ${{ env.DOTNET_QUALITY }}
@@ -213,7 +249,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6.0.0
+        uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           dotnet-quality: ${{ env.DOTNET_QUALITY }}
@@ -237,7 +273,7 @@ jobs:
 
     steps:
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6.0.0
+        uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           dotnet-quality: ${{ env.DOTNET_QUALITY }}

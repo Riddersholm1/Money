@@ -95,9 +95,9 @@ byte defaultDigits = ReadByte(defaultFraction, "_digits", 2);
 
 // Collapse the country-per-row ISO list into one row per currency, keeping the historic rows aside:
 // they say when a currency we already ship was withdrawn, and which entity used it.
-Dictionary<string, Dictionary<string, string>> byCode = new(StringComparer.Ordinal);
-Dictionary<string, List<Dictionary<string, string>>> withdrawals = new(StringComparer.Ordinal);
-Dictionary<string, HashSet<string>> activeCodesByEntity = new(StringComparer.Ordinal);
+Dictionary<string, Dictionary<string, string>> byCode = [with(StringComparer.Ordinal)];
+Dictionary<string, List<Dictionary<string, string>>> withdrawals = [with(StringComparer.Ordinal)];
+Dictionary<string, HashSet<string>> activeCodesByEntity = [with(StringComparer.Ordinal)];
 
 foreach (Dictionary<string, string> row in Csv.Parse(csv))
 {
@@ -123,7 +123,7 @@ foreach (Dictionary<string, string> row in Csv.Parse(csv))
 
     if (!activeCodesByEntity.TryGetValue(row["Entity"], out HashSet<string>? entityCodes))
     {
-        activeCodesByEntity[row["Entity"]] = entityCodes = new HashSet<string>(StringComparer.Ordinal);
+        activeCodesByEntity[row["Entity"]] = entityCodes = [with(StringComparer.Ordinal)];
     }
 
     entityCodes.Add(code);
@@ -468,7 +468,7 @@ static decimal Pow10Decimal(int exponent)
 
 static void Validate(List<CurrencyRecord> currencies)
 {
-    HashSet<string> codes = new(StringComparer.Ordinal);
+    HashSet<string> codes = [with(StringComparer.Ordinal)];
     HashSet<short> numerics = [];
 
     foreach (CurrencyRecord c in currencies)

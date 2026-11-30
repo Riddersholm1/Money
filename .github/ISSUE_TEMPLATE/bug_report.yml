@@ -53,4 +53,4 @@ body:
     id: runtime
     attributes:
       label: Runtime and OS
-      placeholder: ".NET 10.0.1 on Windows 11 / linux-x64 NativeAOT"
+      placeholder: ".NET 11.0.0 on Windows 11 / linux-x64 NativeAOT"

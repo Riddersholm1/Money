@@ -8,6 +8,10 @@ design decision where speed and robustness pull apart. Reproduce them with:
 dotnet run -c Release --project bench/Riddersholm.Money.Benchmarks
 ```
 
+The figures have not been re-measured on .NET 11 since the package gained its `net11.0` build. The
+benchmark project now runs on .NET 11, so re-running it is how they should be refreshed — on a quiet
+machine, not a shared CI runner.
+
 The arithmetic table below is from a full BenchmarkDotNet job. The remaining tables are short-job runs,
 which are indicative rather than publication-grade; re-run without `--job short` before quoting them.
 

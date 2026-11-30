@@ -77,7 +77,7 @@ public static class CurrencyRegistry
         while (true)
         {
             FrozenDictionary<uint, CurrencyInfo> current = CustomCurrencies;
-            Dictionary<uint, CurrencyInfo> updated = new(current.Count + currencies.Length);
+            Dictionary<uint, CurrencyInfo> updated = [with(capacity: current.Count + currencies.Length)];
 
             foreach (KeyValuePair<uint, CurrencyInfo> entry in current)
             {

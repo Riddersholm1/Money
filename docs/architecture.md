@@ -3,7 +3,7 @@
 ## The shape of the thing
 
 ```
-Riddersholm.Money                     net10.0, no dependencies
+Riddersholm.Money                     net10.0 + net11.0, no dependencies
 ├── Currency          4 bytes         identity: three ISO letters packed into a uint
 ├── CurrencyInfo      class           metadata: name, symbol, precision, cash rounding
 ├── Money             24 bytes        a decimal amount and a Currency
@@ -13,14 +13,27 @@ Riddersholm.Money                     net10.0, no dependencies
 Riddersholm.Money.Generators          netstandard2.0 analyzer
 └── CurrencyGenerator                 ISO table for this library; custom currencies for yours
 
-Riddersholm.Money.EntityFrameworkCore net10.0
+Riddersholm.Money.EntityFrameworkCore net10.0 (EF Core 10) + net11.0 (EF Core 11)
 └── complex-type mapping, value converters and comparers, precision helpers
 ```
 
 Three packages, and the boundaries are drawn by dependencies rather than by topic. JSON lives in the
-core package because `System.Text.Json` is in the `net10.0` shared framework — a separate package would
+core package because `System.Text.Json` is in the .NET shared framework — a separate package would
 add one to install and version in lockstep while isolating nothing. EF Core is separate because it is a
 real third-party dependency that most consumers do not want.
+
+The two runtime packages ship a build for each supported .NET: `net10.0` for the long-term-support
+release and `net11.0` for the current one, from the same source. NuGet picks the newest one a consumer's
+runtime can load, so moving an application to .NET 11 needs no change here. The EF Core package depends
+on EF Core 10 from its `net10.0` build and on EF Core 11 from its `net11.0` build, because each EF Core
+major only targets its own runtime. The generator stays `netstandard2.0`, the only target the compiler
+can load an analyzer from.
+
+The two builds come from the same source and behave identically; they differ only in how the compiler
+lowers what it is given. Everything built for `net11.0` compiles async methods with .NET 11's runtime
+async rather than a state machine (see `Directory.Build.targets`), and the repository writes C# 15 for
+both — but never in a public signature or in the code the generator emits, both of which reach a .NET
+10 SDK consumer's C# 14 compiler.
 
 ## Currency is an identity, not a record of facts
 

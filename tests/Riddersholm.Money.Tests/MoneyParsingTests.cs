@@ -14,22 +14,22 @@ public sealed class MoneyParsingTests
 
 
     [Theory]
-    [InlineData("100 DKK", 100)]
-    [InlineData("DKK 100", 100)]
-    [InlineData("100.50 DKK", 100.50)]
-    [InlineData("DKK 100.50", 100.50)]
-    [InlineData("100.50DKK", 100.50)]
-    [InlineData("DKK100.50", 100.50)]
-    [InlineData("  100.50 DKK  ", 100.50)]
-    public void Iso_codes_parse_without_a_culture(string text, double expected) =>
-        Assert.Equal(Dkk((decimal)expected), Money.Parse(text, Invariant));
+    [InlineData("100 DKK", "100")]
+    [InlineData("DKK 100", "100")]
+    [InlineData("100.50 DKK", "100.50")]
+    [InlineData("DKK 100.50", "100.50")]
+    [InlineData("100.50DKK", "100.50")]
+    [InlineData("DKK100.50", "100.50")]
+    [InlineData("  100.50 DKK  ", "100.50")]
+    public void Iso_codes_parse_without_a_culture(string text, string expected) =>
+        Assert.Equal(Dkk(Exact(expected)), Money.Parse(text, Invariant));
 
     [Theory]
-    [InlineData("100,50 kr.", 100.50)]
-    [InlineData("kr. 100", 100)]
-    [InlineData("kr. 100,50", 100.50)]
-    public void Symbols_parse_when_a_culture_identifies_them(string text, double expected) =>
-        Assert.Equal(Dkk((decimal)expected), Money.Parse(text, Danish));
+    [InlineData("100,50 kr.", "100.50")]
+    [InlineData("kr. 100", "100")]
+    [InlineData("kr. 100,50", "100.50")]
+    public void Symbols_parse_when_a_culture_identifies_them(string text, string expected) =>
+        Assert.Equal(Dkk(Exact(expected)), Money.Parse(text, Danish));
 
     [Fact]
     public void Ambiguous_symbols_are_refused_rather_than_guessed()
@@ -60,11 +60,11 @@ public sealed class MoneyParsingTests
     }
 
     [Theory]
-    [InlineData("-100.50 DKK", -100.50)]
-    [InlineData("(100.50) DKK", -100.50)]
-    [InlineData("1,234,567.89 DKK", 1234567.89)]
-    public void Accounting_forms_are_understood(string text, double expected) =>
-        Assert.Equal(Dkk((decimal)expected), Money.Parse(text, Invariant));
+    [InlineData("-100.50 DKK", "-100.50")]
+    [InlineData("(100.50) DKK", "-100.50")]
+    [InlineData("1,234,567.89 DKK", "1234567.89")]
+    public void Accounting_forms_are_understood(string text, string expected) =>
+        Assert.Equal(Dkk(Exact(expected)), Money.Parse(text, Invariant));
 
     [Fact]
     public void The_cultures_separators_are_respected()

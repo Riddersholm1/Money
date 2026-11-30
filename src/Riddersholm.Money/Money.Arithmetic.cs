@@ -96,17 +96,26 @@ public readonly partial record struct Money
     /// <param name="left">The amount.</param>
     /// <param name="right">The factor.</param>
     /// <remarks>
+    /// <para>
     /// This overload exists only so that <c>price * 1.1</c> fails with an explanation instead of a bare
     /// "no such operator". <c>double</c> cannot represent <c>1.1</c>, and a rate that is imperceptibly
-    /// wrong produces an invoice that is visibly wrong. Convert deliberately: <c>price * 1.1m</c>, or
-    /// <c>price * (decimal)rate</c> if the value genuinely arrives as a <c>double</c>.
+    /// wrong produces an invoice that is visibly wrong. Write a decimal factor: <c>price * 1.1m</c>.
+    /// </para>
+    /// <para>
+    /// When a rate genuinely arrives as a <c>double</c>, convert it at the precision it was quoted at:
+    /// <c>price * Math.Round((decimal)rate, 6)</c>. A bare <c>(decimal)rate</c> is not enough. Up to
+    /// .NET 10 that cast rounded to 15 significant digits, which happened to give back <c>1.1</c>; from
+    /// .NET 11 it is exact, so <c>(decimal)1.1</c> is <c>1.1000000000000000888178419700</c> and 100 DKK
+    /// times it is <c>110.00000000000000888178419700 DKK</c>. Only the caller knows how many digits the
+    /// rate really carries, so rounding it is the caller's decision, stated where the conversion happens.
+    /// </para>
     /// </remarks>
-    [Obsolete("Multiplying money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal factor (1.1m) or convert explicitly ((decimal)rate).", error: true)]
+    [Obsolete("Multiplying money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal factor (1.1m). A rate that arrives as a double must be rounded to the precision it was quoted at, as in Math.Round((decimal)rate, 6): from .NET 11 a bare (decimal)1.1 is 1.1000000000000000888178419700.", error: true)]
     public static Money operator *(Money left, double right) =>
         throw new NotSupportedException("Multiplying money by a binary floating-point number is not supported.");
 
     /// <inheritdoc cref="op_Multiply(Money, double)" />
-    [Obsolete("Multiplying money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal factor (1.1m) or convert explicitly ((decimal)rate).", error: true)]
+    [Obsolete("Multiplying money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal factor (1.1m). A rate that arrives as a double must be rounded to the precision it was quoted at, as in Math.Round((decimal)rate, 6): from .NET 11 a bare (decimal)1.1 is 1.1000000000000000888178419700.", error: true)]
     public static Money operator *(double left, Money right) =>
         throw new NotSupportedException("Multiplying money by a binary floating-point number is not supported.");
 
@@ -131,7 +140,7 @@ public readonly partial record struct Money
     /// <param name="left">The amount.</param>
     /// <param name="right">The divisor.</param>
     /// <remarks>See <see cref="op_Multiply(Money, double)"/>.</remarks>
-    [Obsolete("Dividing money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal divisor (3m) or convert explicitly ((decimal)rate).", error: true)]
+    [Obsolete("Dividing money by double or float is not supported: binary floating point cannot represent decimal rates exactly. Use a decimal divisor (3m). A divisor that arrives as a double must be rounded to the precision it was quoted at, as in Math.Round((decimal)rate, 6): from .NET 11 a bare (decimal)1.1 is 1.1000000000000000888178419700.", error: true)]
     public static Money operator /(Money left, double right) =>
         throw new NotSupportedException("Dividing money by a binary floating-point number is not supported.");
 

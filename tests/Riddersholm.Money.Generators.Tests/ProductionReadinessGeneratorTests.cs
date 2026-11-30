@@ -90,9 +90,10 @@ public sealed class ProductionReadinessGeneratorTests
 
         Assert.DoesNotContain(
             CSharpSyntaxTree
-                // Preview, because the Roslyn this project pins predates C# 14 and only parses the
-                // extension blocks the consumer-side output uses under that setting.
-                .ParseText(source, new CSharpParseOptions(LanguageVersion.Preview), cancellationToken: TestContext.Current.CancellationToken)
+                // C# 14 exactly: generated code compiles inside the consumer's project, and a consumer on
+                // the .NET 10 SDK has C# 14 at most. This repository builds with C# 15, so nothing else
+                // would notice C# 15 syntax creeping into the emitted source.
+                .ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp14), cancellationToken: TestContext.Current.CancellationToken)
                 .GetDiagnostics(TestContext.Current.CancellationToken),
             d => d.Severity == DiagnosticSeverity.Error);
         Assert.DoesNotContain("\npublic static int Injected", source.Replace("\r", string.Empty, StringComparison.Ordinal).Replace(" ", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
