@@ -23,4 +23,29 @@
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" Condition="Exists('PublicAPI.Unshipped.txt')" />
   </ItemGroup>
 
+  <!--
+    Runtime async for everything built for .NET 11. With it, the compiler stops emitting a state-machine
+    class per async method and marks the method for the runtime to suspend and resume instead: smaller
+    assemblies, fewer allocations at each await, and stack traces that show the real call chain rather
+    than AsyncMethodBuilderCore frames. It works under NativeAOT, and .NET 11's own libraries are built
+    this way. A net11.0 project opts in with this compiler feature; no preview flag is needed.
+
+    net11.0 ONLY. The .NET 10 runtime has no runtime async outside a preview, and turning the feature on
+    for a net10.0 build fails it (CA2252 and SYSLIB5007, on the preview AsyncHelpers it would lower to).
+    The net10.0 builds therefore keep compiler-generated state machines, so the two builds of each
+    package differ in how their async methods are compiled, never in what they do.
+
+    This lives in .targets, not .props, so that TargetFramework is known by the time it is evaluated:
+    tools/, samples/ and bench/ set theirs in a Directory.Build.props that imports the root one first,
+    and a condition evaluated there would never match them.
+
+    The shipped libraries have no async methods today — the EF Core interceptor's SavingChangesAsync
+    returns a completed ValueTask without awaiting — so for them this is a no-op that keeps any future
+    async code on the faster path. Where it does real work is the DataSync tool and the test suites.
+    RuntimeAsyncTests asserts that it is on for net11.0 and off for net10.0.
+  -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+
 </Project>
