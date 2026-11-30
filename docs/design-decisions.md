@@ -54,6 +54,13 @@ With it, the compiler explains that `double` cannot represent `1.1` and that a r
 imperceptibly wrong produces an invoice that is visibly wrong. A confusing error becomes a lesson. The
 overload covers `float` too, since `float` widens to `double`.
 
+.NET 11 made the case concrete. Its `double`-to-`decimal` conversion became exact, where it used to round
+to 15 significant digits, so `(decimal)1.1` went from `1.1` to `1.1000000000000000888178419700` — and
+100 DKK times that is `110.00000000000000888178419700 DKK`, which this library will not hide when it
+formats the amount. The error message used to suggest exactly that cast as the way out. It now says to
+round the converted rate to the precision it was quoted at, `Math.Round((decimal)rate, 6)`, which gives
+the same answer on every runtime, and a test pins the advice on both.
+
 ---
 
 ## `INumber<Money>` is not implemented
@@ -199,7 +206,7 @@ almost always the wrong tool.
 **Against:** the original plan had a separate `Riddersholm.Money.Json`, and small focused packages are
 generally good.
 
-**For:** `System.Text.Json` is *in* the `net10.0` shared framework. A separate package would add nothing
+**For:** `System.Text.Json` is *in* the shared framework of every .NET this targets. A separate package would add nothing
 to isolate — no dependency avoided, no assembly saved — while adding a second NuGet to discover,
 install, and keep version-aligned. Splitting packages is worth it when it buys dependency isolation;
 here it buys none. EF Core is separate for exactly that reason: it is a real dependency.

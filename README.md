@@ -1,6 +1,6 @@
 # Riddersholm.Money
 
-A money library for .NET 10, designed from scratch around C# 14 and the .NET 10 type system.
+A money library for .NET 10 and .NET 11, designed from scratch around the modern .NET type system.
 
 [![CI](https://github.com/Riddersholm1/Money/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Riddersholm1/Money/actions/workflows/pipeline.yml)
 [![NuGet](https://img.shields.io/nuget/v/Riddersholm.Money.svg)](https://www.nuget.org/packages/Riddersholm.Money)
@@ -23,8 +23,8 @@ new Money(10m, Currency.DKK).Allocate(3);
 dotnet add package Riddersholm.Money
 ```
 
-Targets `net10.0`. No dependencies. Trimming- and NativeAOT-clean, and CI proves it by publishing a
-native binary with zero IL warnings and running it.
+Targets `net10.0` and `net11.0`. No dependencies. Trimming- and NativeAOT-clean, and CI proves it on
+both by publishing a native binary with zero IL warnings and running it.
 
 ---
 
@@ -189,7 +189,8 @@ Currency.XBT.DecimalDigits;   // 8 — yours, on the built-in type
 ```
 
 C# 14 static extension members put your currencies on `Currency` itself, with metadata registered from
-a module initializer: no reflection, no runtime registry code, trim- and AOT-safe.
+a module initializer: no reflection, no runtime registry code, trim- and AOT-safe. The generated code is
+plain C# 14 and the generator runs in the .NET 10 SDK's compiler, so it works there and on .NET 11 alike.
 
 **Currency conversion** — deliberately explicit, never implicit:
 
@@ -238,9 +239,9 @@ this library is *slower*, along with why that trade was made on purpose.
 ## Building
 
 ```sh
-dotnet build                                   # requires the .NET 10 SDK
-dotnet test
-dotnet publish tests/Riddersholm.Money.AotTests -c Release -r linux-x64   # the AOT gate
+dotnet build                                   # requires the .NET 11 SDK
+dotnet test                                    # runs on .NET 10 and .NET 11: needs both runtimes
+dotnet publish tests/Riddersholm.Money.AotTests -c Release -r linux-x64 -f net11.0   # the AOT gate; repeat with -f net10.0
 dotnet run -c Release --project bench/Riddersholm.Money.Benchmarks
 ```
 

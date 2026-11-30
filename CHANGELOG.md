@@ -7,6 +7,81 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Planned as **1.2.0**, a minor release (`VersionPrefix` is set): both runtime packages gain a `net11.0`
+build and nothing is removed or changed in the public API, so a 1.1.0 consumer upgrades without
+touching code. Package validation against the published 1.1.0 passes, and the packed 1.2.0 packages were
+installed into new applications on both the .NET 10 and the .NET 11 SDK, custom currencies included.
+
+### .NET 11
+
+- **`Riddersholm.Money` and `Riddersholm.Money.EntityFrameworkCore` target `net10.0` and `net11.0`.**
+  NuGet hands each consumer the newest build its runtime can load. `net10.0` stays deliberately: .NET 10
+  is the long-term-support release, and .NET 11 no longer starts on x64 processors older than
+  x86-64-v2, so an application on either cannot simply move.
+- **The EF Core package depends on EF Core 11.0.0 from its `net11.0` build** and on EF Core 10.0.15
+  (was 10.0.14) from its `net10.0` build. EF Core 11 targets `net11.0` only, so a single dependency would
+  have meant dropping .NET 10.
+- **The generator still loads in the .NET 10 SDK's compiler.** It keeps compiling against Roslyn 5.9, the
+  .NET 10 SDK's compiler, rather than 5.12, which would fail to load there with `CS9057`, and the code it
+  emits stays C# 14. A test now parses the generated source as C# 14 exactly, where it used `Preview`.
+- **Runtime async for every `net11.0` build.** Async methods compile to runtime-managed suspension rather
+  than a state machine: smaller code, fewer allocations at each `await`, and live stack traces without
+  `AsyncMethodBuilderCore` frames. The shipped libraries have no async methods today (the EF Core
+  interceptor's `SavingChangesAsync` completes synchronously), so for them it only keeps future async
+  code on the faster path; the DataSync tool and the test suites use it now. `net10.0` cannot have it,
+  and `RuntimeAsyncTests` pins both halves.
+- **C# 15, where it fits and nowhere public.** Collections built with a capacity or comparer use
+  collection expression arguments (`[with(StringComparer.Ordinal)]`). The generator's JSON model is a
+  `union` of its six value types instead of a class wrapping `object?`, so a pattern for a type it cannot
+  hold — `case int`, when integers are read as `long` — is now error CS8121 rather than an arm that
+  silently never matches; it also stops allocating a wrapper per JSON value. There are no closed
+  hierarchies, because nothing here is one: every class is a sealed leaf of a framework base type. No
+  C# 15 construct appears in public API or in generated code, either of which would reach a .NET 10 SDK
+  consumer's C# 14 compiler.
+
+### Changed
+
+- **The compile error on `Money * double` and `Money / double` now gives advice that holds on .NET 11.**
+  It suggested `(decimal)rate`. .NET 11 made the `double`-to-`decimal` conversion exact, so that cast
+  turns `1.1` into `1.1000000000000000888178419700` and 100 DKK into
+  `110.00000000000000888178419700 DKK`, which this library formats without hiding. The message now says
+  to round the converted rate to the precision it was quoted at, `Math.Round((decimal)rate, 6)`, and a
+  test pins that this gives `110.00 DKK` on both runtimes. Nothing in the library itself converts between
+  `double` and `decimal`, so no result changes.
+
+### Currency data
+
+- Re-verified on 2026-11-30 against the ISO 4217 register and CLDR 49: no currency changes. The latest
+  amendment found is No. 180 (Bulgaria's euro adoption, already shipped). The table still holds 176
+  currencies, 166 in circulation; only the file's retrieval date changed.
+
+### Dependencies
+
+- Microsoft.SourceLink.GitHub 11.0.100, Microsoft.CodeAnalysis.Analyzers 5.12.0, xunit.v3 4.0.3,
+  NodaMoney 2.11.0 (benchmarks). Everything else was already the latest stable.
+- **BenchmarkDotNet 0.16.0-preview.2**, a preview on purpose: the latest stable, 0.15.8, does not recognise
+  the .NET 11 runtime and fails before running anything. Benchmarks only; nothing that ships uses it.
+- Held back deliberately: Microsoft.CodeAnalysis.CSharp stays at 5.9.0 (see the generator item above),
+  and the `net10.0` build stays on EF Core 10. Dependabot now ignores minor as well as major bumps of the
+  former — in Roslyn's versioning a minor bump is a newer compiler — and major bumps of EF Core, which
+  arrive with a new target framework.
+
+### Build and pipeline
+
+- The .NET 11 SDK (`global.json` 11.0.100) builds everything, with `LangVersion` 15 stated rather than
+  `latest`. CI installs the .NET 10 SDK as well, for the runtime the `net10.0` tests run on.
+- Tests run on both runtimes, so the `net10.0` build that LTS consumers load is exercised on .NET 10
+  and against EF Core 10. The NativeAOT gate publishes and runs a native binary for each framework, and
+  the package check asserts that both packages carry both builds.
+- **CI would have published no test report and no coverage.** The .NET 11 SDK writes each test
+  application's results under `artifacts/test/<project>/<configuration>_<framework>/`; the upload globs
+  still expected the single `TestResults` folder the .NET 10 SDK used, would have matched nothing, and
+  both steps accept an empty match. They point at the new location, and an empty match now fails the run.
+- Fourteen tests failed on .NET 11 alone, and more were passing on the wrong inputs: theory tables
+  carried amounts as `double` and cast them, which the exact conversion broke (`(decimal)1.30` is no
+  longer the midpoint the test was written for). Amounts in tables are now text, parsed exactly.
+- actions/setup-dotnet 6.1.0. The other actions were already on their latest releases.
+
 ## [1.1.0] — 2026-11-02
 
 A minor release: cash rounding changed for one currency, which changes `RoundToCash()` results (see

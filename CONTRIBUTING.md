@@ -5,14 +5,23 @@ higher than for most code: a subtle rounding bug here becomes a rounding bug in 
 
 ## Getting set up
 
-You need the **.NET 10 SDK** (see [`global.json`](global.json) for the pinned feature band).
+You need the **.NET 11 SDK** (see [`global.json`](global.json) for the pinned feature band), and the
+**.NET 10 runtime** as well: the packages ship a `net10.0` and a `net11.0` build, and the tests run each
+on its own runtime. Installing the .NET 10 SDK alongside is the simplest way to get it; `global.json`
+still selects the .NET 11 SDK for building.
 
 ```sh
-dotnet build                                                              # zero warnings expected
-dotnet test
-dotnet publish tests/Riddersholm.Money.AotTests -c Release -r linux-x64   # the AOT gate
+dotnet build                                                                         # zero warnings expected
+dotnet test                                                                          # both frameworks
+dotnet publish tests/Riddersholm.Money.AotTests -c Release -r linux-x64 -f net11.0   # the AOT gate…
+dotnet publish tests/Riddersholm.Money.AotTests -c Release -r linux-x64 -f net10.0   # …once per framework
 dotnet run -c Release --project bench/Riddersholm.Money.Benchmarks
 ```
+
+The repository builds with C# 15 for every target, `net10.0` included — see the note in
+[`Directory.Build.props`](Directory.Build.props). C# 15 may be used anywhere *except* public API and the
+source the generator emits: a consumer on the .NET 10 SDK compiles with C# 14, and both of those reach
+their compiler.
 
 The build treats warnings as errors. That is deliberate and not negotiable — several real defects in
 this codebase were first surfaced by an analyzer.
