@@ -7,10 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Planned as **1.2.0**, a minor release (`VersionPrefix` is set): both runtime packages gain a `net11.0`
-build and nothing is removed or changed in the public API, so a 1.1.0 consumer upgrades without
-touching code. Package validation against the published 1.1.0 passes, and the packed 1.2.0 packages were
-installed into new applications on both the .NET 10 and the .NET 11 SDK, custom currencies included.
+## [1.2.0] — 2026-11-30
+
+A minor release: both runtime packages gain a `net11.0` build and nothing is removed or changed in the
+public API, so a 1.1.0 consumer upgrades without touching code. Package validation against the
+published 1.1.0 passes, and the packed packages were installed into new applications on both the .NET 10
+and the .NET 11 SDK, custom currencies included.
 
 ### .NET 11
 
@@ -363,6 +365,7 @@ Every item below returned a plausible, wrong answer before its fix, and each has
 - Nullable `Money?` support, a single-column text mapping by convention, and value comparers that treat
   `100 DKK` and `100.00 DKK` as the same money rather than as a modification.
 
-[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Riddersholm1/Money/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Riddersholm1/Money/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Riddersholm1/Money/releases/tag/v1.0.0
