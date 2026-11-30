@@ -120,7 +120,7 @@ internal static class CurrencyMetadata
 
     private static FrozenDictionary<short, Currency> BuildNumericIndex()
     {
-        Dictionary<short, Currency> map = new(CurrencyTable.Count);
+        Dictionary<short, Currency> map = [with(capacity: CurrencyTable.Count)];
 
         // ISO hands a withdrawn currency's number to its successor — ANG and XCG are both 532 — so the
         // active currency must win the number. Withdrawn ones are added afterwards, and only where the

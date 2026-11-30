@@ -62,7 +62,7 @@ internal static class CurrencyFormatCache
     /// Keyed on the name deliberately, unlike <see cref="Formats"/>: a culture's region follows from its
     /// name alone, and no setting on a clone can change it.
     /// </remarks>
-    private static readonly ConcurrentDictionary<string, string?> RegionCurrencies = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, string?> RegionCurrencies = [with(StringComparer.Ordinal)];
 
     /// <summary>Gets a number format that renders <paramref name="currency"/> correctly.</summary>
     /// <param name="provider">The caller's format provider; <see langword="null"/> means the current culture.</param>

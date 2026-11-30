@@ -24,9 +24,7 @@ internal static class CurrencyDefinitionReader
         string content,
         List<Diagnostic> diagnostics)
     {
-        JsonValue? document = JsonParser.Parse(content);
-
-        if (document is null)
+        if (!JsonParser.TryParse(content, out JsonValue document))
         {
             diagnostics.Add(Diagnostic.Create(GeneratorDiagnostics.InvalidJson, Location.None, path));
             return [];
@@ -40,7 +38,7 @@ internal static class CurrencyDefinitionReader
             return [];
         }
 
-        List<CurrencyDefinition> definitions = new(entries.Count);
+        List<CurrencyDefinition> definitions = [with(capacity: entries.Count)];
         HashSet<string> seen = [];
 
         foreach (JsonValue entry in entries)

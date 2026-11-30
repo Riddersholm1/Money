@@ -75,11 +75,11 @@ internal static class Csv
         }
 
         string[] header = rows[0];
-        List<Dictionary<string, string>> result = new(rows.Count - 1);
+        List<Dictionary<string, string>> result = [with(capacity: rows.Count - 1)];
 
         foreach (string[] row in rows.Skip(1))
         {
-            Dictionary<string, string> record = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> record = [with(StringComparer.OrdinalIgnoreCase)];
             for (int i = 0; i < header.Length; i++)
             {
                 record[header[i].Trim()] = i < row.Length ? row[i].Trim() : string.Empty;
