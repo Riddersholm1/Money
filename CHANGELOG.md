@@ -109,11 +109,11 @@ ISO 4217 register itself has not changed.
   (`PackageValidationBaselineVersion`), so a breaking change to the public API fails CI instead of
   shipping. No change to the packages themselves.
 
-## [1.0.0] — 2026-10-19
+## [1.0.0] — 2026-10-29
 
 The first published version. From here on the public API is a semantic-versioning commitment: the
 `PublicAPI.Shipped.txt` baselines record exactly what 1.0.0 contains, and removing or changing any of it
-is a major version. If the release is published on a later day, update this heading's date.
+is a major version.
 
 The sections below fold in four rounds of adversarial review. Several behavioural changes are
 deliberate: each replaces a quiet wrong answer with a loud refusal.

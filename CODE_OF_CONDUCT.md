@@ -34,9 +34,9 @@ Examples of unacceptable behaviour:
 ## A note on technical disagreement
 
 Robust technical argument is welcome and expected — this project's design decisions were themselves
-arrived at by argument, and [`docs/design-decisions.md`](docs/design-decisions.md) records the case
-*against* each one. Disagreeing with a decision is not a conduct issue. Being unpleasant to the person
-who made it is.
+arrived at by argument, and [`docs/design-decisions.md`](docs/design-decisions.md) records the
+reasoning. Disagreeing with a decision is not a conduct issue. Being unpleasant to the person who made
+it is.
 
 ## Enforcement
 

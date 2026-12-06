@@ -49,11 +49,28 @@ it does it that way, and especially why an obvious-looking alternative is wrong.
   recorded there, that is fine — but argue the decision, do not route around it.
 - Adding a dependency to the core package. It has none, and that is a feature.
 
-## Public API changes
+## Versioning and breaking changes
+
+Riddersholm.Money follows semantic versioning; see
+[docs/maintaining-currency-data.md](docs/maintaining-currency-data.md) for how currency-data changes map
+onto it. Record every user-visible change under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 
 The public surface is tracked by `Microsoft.CodeAnalysis.PublicApiAnalyzers`. Adding or changing public
 API fails the build until you record it in the relevant `PublicAPI.Unshipped.txt`. This is intentional:
 it makes every API change visible in review rather than accidental.
+
+### Breaking-change check
+
+Every `dotnet pack` downloads the release named by `PackageValidationBaselineVersion` in
+[`src/Directory.Build.props`](src/Directory.Build.props) (today `1.2.0`) and compares the new package
+with it, so removing or changing a published member fails CI with `CP0002` and similar errors, naming
+the member. This checks the compiled packages against what is actually on nuget.org; the
+`PublicAPI.Shipped.txt` files check the source against what you declared.
+
+A major release is the one place to accept a break. Pack once with
+`-p:ApiCompatGenerateSuppressionFile=true`, which writes the accepted differences to a
+`CompatibilitySuppressions.xml` file next to the project, and commit that file with the change. After
+the major release ships, raise the baseline to it and delete the file.
 
 ## Currency data
 
@@ -77,13 +94,14 @@ Publishing to NuGet happens one way, and only one way — the same as for Ridder
 Riddersholm.EventBus:
 
 1. Set `VersionPrefix`/`VersionSuffix` in [`Directory.Build.props`](Directory.Build.props) to the version
-   you are releasing, give its `CHANGELOG.md` heading today's date, and merge that to `main`.
+   you are releasing, move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) under a heading
+   for the version, dated today, and merge that to `main`.
 2. Tag the merge commit — `git tag v1.2.3 && git push origin v1.2.3`.
 3. **Publish a GitHub Release for that tag.** This is what triggers the publish job in
-   [`pipeline.yml`](.github/workflows/pipeline.yml); the tag alone does nothing. Tick *Set as a
-   pre-release* for an `-rc`/`-beta` version.
+   [`pipeline.yml`](.github/workflows/pipeline.yml); the tag alone does nothing. Use the changelog
+   entry as the release notes, and tick *Set as a pre-release* for an `-rc`/`-beta` version.
 4. Once a stable release is on nuget.org, raise `PackageValidationBaselineVersion` in
-   [`src/Directory.Build.props`](src/Directory.Build.props) to it (see below).
+   [`src/Directory.Build.props`](src/Directory.Build.props) to it (see [Breaking-change check](#breaking-change-check)).
 
 The release run repeats the whole gate — build, tests on Linux, Windows and macOS, the NativeAOT
 publish-and-execute, the dependency audit — before anything is pushed, so a release cannot ship
@@ -99,8 +117,7 @@ bound to this repository's immutable GitHub ID. A long-lived push credential in 
 readable by every workflow and every action they call, and stays valid until someone remembers to
 rotate it — which is the wrong shape of risk for a package that ends up inside banking systems.
 
-One-time setup on nuget.org, under **your profile → Trusted Publishing → Create**, mirroring the
-existing `Resultify-GitHubActions` and `EventBus-GitHubActions` policies:
+It is already set up; for reference, the nuget.org policy (*your profile → Trusted Publishing*) is:
 
 | Field | Value |
 |---|---|
@@ -108,31 +125,13 @@ existing `Resultify-GitHubActions` and `EventBus-GitHubActions` policies:
 | Repository owner | `Riddersholm1` |
 | Repository | `Money` |
 | Workflow file | `pipeline.yml` |
-| Environment | *(leave empty)* |
+| Environment | *(empty)* |
 
-Then add a repository **variable** (Settings → Secrets and variables → Actions → *Variables*) named
-**`NUGET_USER`** holding your nuget.org *profile name* — not the email address. The publish job checks
-for it before it tries to log in, so a missing value fails with a plain message rather than an OIDC
-error.
+### Repository settings
 
-Note the activation rule: a new policy is only **temporarily active for seven days** and becomes
-permanent after the first successful publish. Create it shortly before releasing, not months ahead.
-
-### Breaking-change check
-
-Every `dotnet pack` downloads the release named by `PackageValidationBaselineVersion` in
-[`src/Directory.Build.props`](src/Directory.Build.props) (today `1.2.0`) and compares the new package
-with it, so removing or changing a published member fails CI with `CP0002` and similar errors, naming
-the member. This checks the compiled packages against what is actually on nuget.org; the
-`PublicAPI.Shipped.txt` files check the source against what you declared.
-
-A major release is the one place to accept a break. Pack once with
-`-p:ApiCompatGenerateSuppressionFile=true`, which writes the accepted differences to a
-`CompatibilitySuppressions.xml` file next to the project, and commit that file with the change. After
-the major release ships, raise the baseline to it and delete the file.
-
-### Optional repository settings
-
+- **`NUGET_USER`** variable (Settings → Secrets and variables → Actions → *Variables*) — the nuget.org
+  *profile name* (not the email address) that owns the policy. The publish job checks for it before
+  logging in, and renaming or moving `pipeline.yml` breaks the match until the policy is updated.
 - **`CODECOV_TOKEN`** secret — enables the coverage upload. The step never fails the build without it.
 - **Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"** — lets
   the weekly [currency-data workflow](.github/workflows/currency-data.yml) open its pull request. Without
@@ -145,3 +144,7 @@ See [docs/maintaining-currency-data.md](docs/maintaining-currency-data.md).
 ## Reporting a security issue
 
 Please do not open a public issue — see [SECURITY.md](SECURITY.md).
+
+## Code of conduct
+
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

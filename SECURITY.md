@@ -4,7 +4,10 @@
 
 | Version | Supported |
 |---|---|
-| 1.0.x | ✅ |
+| 1.2.x | ✅ |
+| < 1.2 | ❌ — upgrade to 1.2, which is binary-compatible; see the [changelog](CHANGELOG.md) |
+
+Fixes ship as a patch release of the latest version.
 
 ## Reporting a vulnerability
 
