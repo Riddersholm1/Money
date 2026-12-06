@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-12-06
+
+No change to the libraries: this release ships the new package page to nuget.org.
+
+### Changed
+
+- The README is a short overview, which is also the nuget.org package page. What it covered in depth
+  moved to new pages: [docs/amounts.md](docs/amounts.md), [docs/json.md](docs/json.md),
+  [docs/entity-framework-core.md](docs/entity-framework-core.md) and
+  [docs/custom-currencies.md](docs/custom-currencies.md). Benchmark figures now live only in
+  [docs/performance.md](docs/performance.md).
+
 ## [1.2.0] — 2026-11-30
 
 A minor release: both runtime packages gain a `net11.0` build and nothing is removed or changed in the
@@ -365,7 +377,8 @@ Every item below returned a plausible, wrong answer before its fix, and each has
 - Nullable `Money?` support, a single-column text mapping by convention, and value comparers that treat
   `100 DKK` and `100.00 DKK` as the same money rather than as a modification.
 
-[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Riddersholm1/Money/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Riddersholm1/Money/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Riddersholm1/Money/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Riddersholm1/Money/releases/tag/v1.0.0
