@@ -6,9 +6,9 @@ body:
     attributes:
       value: |
         Please read [docs/design-decisions.md](../blob/main/docs/design-decisions.md) first. Several
-        obvious-looking features are absent on purpose, and each entry records the argument *against*
-        the decision as well as for it. Disagreeing is welcome — arguing the recorded reasoning is far
-        more useful than proposing around it.
+        obvious-looking features are absent on purpose, and each entry records the reasoning.
+        Disagreeing is welcome — arguing the recorded reasoning is far more useful than proposing
+        around it.
 
   - type: textarea
     id: problem
