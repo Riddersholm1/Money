@@ -23,8 +23,8 @@
       this repository builds, with PrivateAssets="all", so it never reaches a consumer and can follow
       the SDK's compiler rather than the generator's floor.
     -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
   </ItemGroup>
   <!--
     EF Core's major version follows .NET's, and EF Core 11 targets net11.0 only. The EF Core package
