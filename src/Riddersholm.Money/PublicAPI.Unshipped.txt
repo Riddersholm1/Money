@@ -1,1 +1,5 @@
 ﻿#nullable enable
+Riddersholm.Money.Serialization.ExchangeRateJsonConverter
+Riddersholm.Money.Serialization.ExchangeRateJsonConverter.ExchangeRateJsonConverter() -> void
+override Riddersholm.Money.Serialization.ExchangeRateJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Riddersholm.Money.ExchangeRate
+override Riddersholm.Money.Serialization.ExchangeRateJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Riddersholm.Money.ExchangeRate value, System.Text.Json.JsonSerializerOptions! options) -> void

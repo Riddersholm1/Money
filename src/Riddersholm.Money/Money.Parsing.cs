@@ -331,20 +331,8 @@ public readonly partial record struct Money :
     {
         currency = Currency.None;
 
-        if (culture.Name.Length == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return Currency.TryFromCode(new RegionInfo(culture.Name).ISOCurrencySymbol, out currency);
-        }
-        catch (ArgumentException)
-        {
-            // Neutral or unrecognised cultures have no region, and so no currency.
-            return false;
-        }
+        // Cached per culture: a RegionInfo is an allocation, and a costly exception for a culture without one.
+        return CurrencyFormatCache.RegionCurrencyCode(culture) is { } code && Currency.TryFromCode(code, out currency);
     }
 
     private static NumberStyles ToNumberStyles(MoneyStyles style)

@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Riddersholm.Money;
 using Riddersholm.Money.Serialization;
 
@@ -96,6 +97,8 @@ Console.WriteLine();
 Console.WriteLine("exchange rate");
 ExchangeRate rate = new(Currency.DKK, Currency.EUR, 0.134m);
 Check(rate.Convert(price).Round().Amount == 13.40m, "conversion");
+string rateJson = JsonSerializer.Serialize(rate, ConsumerJsonContext.Default.ExchangeRate);
+Check(JsonSerializer.Deserialize(rateJson, ConsumerJsonContext.Default.ExchangeRate) == rate, $"json through a consumer's own context ({rateJson})");
 
 Console.WriteLine();
 
@@ -119,3 +122,6 @@ void Check(bool condition, string description)
     Console.WriteLine($"  FAIL  {description}");
     failures++;
 }
+
+[JsonSerializable(typeof(ExchangeRate))]
+internal sealed partial class ConsumerJsonContext : JsonSerializerContext;
