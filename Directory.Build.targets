@@ -1,12 +1,12 @@
 ﻿<Project>
 
   <!--
-    Packable projects get the full open-source treatment: SourceLink, README, and public-API tracking.
+    Packable projects get the full open-source treatment: README, license, icon and public-API tracking.
+    SourceLink needs no package: the .NET SDK bundles it.
     The properties that shape the package live in src/Directory.Build.props, because the SDK reads
     several of them while evaluating the project body.
   -->
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
-    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
     <None Include="$(RepositoryRoot)README.md" Pack="true" PackagePath="\" Visible="false" />
     <!-- The license expression is what NuGet.org shows; the file is the text the expression stands for. -->
     <None Include="$(RepositoryRoot)LICENSE" Pack="true" PackagePath="\" Visible="false" />
@@ -24,7 +24,8 @@
   </ItemGroup>
 
   <!--
-    Runtime async for everything built for .NET 11. With it, the compiler stops emitting a state-machine
+    Runtime async for what is built for .NET 11 and does NOT ship: the DataSync tool, the samples, the
+    benchmarks and the test suites. With it, the compiler stops emitting a state-machine
     class per async method and marks the method for the runtime to suspend and resume instead: smaller
     assemblies, fewer allocations at each await, and stack traces that show the real call chain rather
     than AsyncMethodBuilderCore frames. It works under NativeAOT, and .NET 11's own libraries are built
@@ -39,12 +40,14 @@
     tools/, samples/ and bench/ set theirs in a Directory.Build.props that imports the root one first,
     and a condition evaluated there would never match them.
 
-    The shipped libraries have no async methods today — the EF Core interceptor's SavingChangesAsync
-    returns a completed ValueTask without awaiting — so for them this is a no-op that keeps any future
-    async code on the faster path. Where it does real work is the DataSync tool and the test suites.
-    RuntimeAsyncTests asserts that it is on for net11.0 and off for net10.0.
+    Never for a packable project. A package has one net11.0 assembly for every .NET 11 runtime, and Mono,
+    which runs Blazor WebAssembly and .NET MAUI on Android and iOS, cannot execute a runtime-async method:
+    calling one throws InvalidProgramException. The shipped libraries have no async methods today — the EF
+    Core interceptor's SavingChangesAsync returns a completed ValueTask without awaiting — so nothing is
+    broken, but the first one added would have been, with every test here still passing.
+    RuntimeAsyncTests asserts all of it: on for net11.0, off for net10.0, and absent from what ships.
   -->
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0' And '$(IsPackable)' != 'true'">
     <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
 
