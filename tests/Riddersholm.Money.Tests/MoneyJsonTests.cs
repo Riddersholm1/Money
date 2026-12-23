@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Buffers;
+using System.Globalization;
 using System.Text.Json;
 using Riddersholm.Money.Serialization;
 using Xunit;
@@ -236,18 +237,37 @@ public sealed class MoneyJsonTests
             Dkk(decimal.Parse(expected, CultureInfo.InvariantCulture)),
             JsonSerializer.Deserialize<Money>($$"""{"amount":{{amount}},"currency":"DKK"}"""));
 
-    /// <summary>A streamed document can split a number across buffers; the check must see all of it.</summary>
+    /// <summary>
+    /// A reader over a segmented buffer, such as a pipe's, can hold a number in two pieces. The check must
+    /// see both. Deserialising a stream does not get here: the serializer joins the pieces first.
+    /// </summary>
     [Fact]
-    public async Task The_exactness_check_sees_a_number_split_across_buffers()
+    public void The_exactness_check_sees_a_number_split_across_buffers()
     {
-        JsonSerializerOptions tinyBuffers = new() { DefaultBufferSize = 1 };
-        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Assert.Throws<JsonException>(() => ReadSplitInsideTheNumber("1.00000000000000000000000000001"));
+        Assert.Equal(Dkk(1.5m), ReadSplitInsideTheNumber("1.50000000000000000000000000000"));
 
-        using MemoryStream inexact = new("{\"amount\":1.00000000000000000000000000001,\"currency\":\"DKK\"}"u8.ToArray());
-        await Assert.ThrowsAsync<JsonException>(async () => await JsonSerializer.DeserializeAsync<Money>(inexact, tinyBuffers, cancel));
+        static Money ReadSplitInsideTheNumber(string amount)
+        {
+            byte[] json = System.Text.Encoding.UTF8.GetBytes($$"""{"amount":{{amount}},"currency":"DKK"}""");
+            Segment first = new(json.AsMemory(0, 15));
+            Segment second = first.Append(json.AsMemory(15));
+            Utf8JsonReader reader = new(new ReadOnlySequence<byte>(first, 0, second, second.Memory.Length));
 
-        using MemoryStream exact = new("{\"amount\":1.50000000000000000000000000000,\"currency\":\"DKK\"}"u8.ToArray());
-        Assert.Equal(Dkk(1.5m), await JsonSerializer.DeserializeAsync<Money>(exact, tinyBuffers, cancel));
+            return JsonSerializer.Deserialize<Money>(ref reader);
+        }
+    }
+
+    private sealed class Segment : ReadOnlySequenceSegment<byte>
+    {
+        public Segment(ReadOnlyMemory<byte> memory) => Memory = memory;
+
+        public Segment Append(ReadOnlyMemory<byte> memory)
+        {
+            Segment next = new(memory) { RunningIndex = RunningIndex + Memory.Length };
+            Next = next;
+            return next;
+        }
     }
 
     private sealed record Invoice(string Reference, Money Total);
