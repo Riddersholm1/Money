@@ -26,7 +26,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Allocate` by ratio no longer takes quadratic time. On .NET 10, splitting an amount 1,000 ways went from
   0.9 ms to 0.13 ms, and 50,000 ways from 5 s to 11 ms. Splits of up to 64 parts are unchanged.
 - Parsing a culture's currency symbol, as in `100,50 kr.`, no longer allocates.
-- The EF Core package's `net11.0` build depends on EF Core 11.0.1.
+- The EF Core package depends on EF Core 11.0.1 from its `net11.0` build and 10.0.16 from its `net10.0` build.
 - Runtime async is off for the shipped `net11.0` assemblies. They have no async methods, so nothing changes
   today, but Blazor WebAssembly and .NET MAUI could not have run one that was added later.
 - Microsoft.SourceLink.GitHub is no longer referenced; the SDK bundles it.

@@ -35,9 +35,9 @@
     new target framework, and that is a deliberate change rather than a version bump.
   -->
   <ItemGroup Label="Entity Framework Core (net10.0)" Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Entity Framework Core (net11.0)" Condition="'$(TargetFramework)' != 'net10.0'">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
