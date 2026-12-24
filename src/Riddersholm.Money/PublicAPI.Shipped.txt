@@ -184,6 +184,8 @@ Riddersholm.Money.MoneyStyles.RequireCurrency = 512 -> Riddersholm.Money.MoneySt
 Riddersholm.Money.MoneyStyles.RequireKnownCurrency = 1024 -> Riddersholm.Money.MoneyStyles
 Riddersholm.Money.Serialization.CurrencyJsonConverter
 Riddersholm.Money.Serialization.CurrencyJsonConverter.CurrencyJsonConverter() -> void
+Riddersholm.Money.Serialization.ExchangeRateJsonConverter
+Riddersholm.Money.Serialization.ExchangeRateJsonConverter.ExchangeRateJsonConverter() -> void
 Riddersholm.Money.Serialization.MoneyJsonConverter
 Riddersholm.Money.Serialization.MoneyJsonConverter.Format.get -> Riddersholm.Money.Serialization.MoneyJsonFormat
 Riddersholm.Money.Serialization.MoneyJsonConverter.MoneyJsonConverter() -> void
@@ -221,6 +223,8 @@ override Riddersholm.Money.Serialization.CurrencyJsonConverter.Read(ref System.T
 override Riddersholm.Money.Serialization.CurrencyJsonConverter.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Riddersholm.Money.Currency
 override Riddersholm.Money.Serialization.CurrencyJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Riddersholm.Money.Currency value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Riddersholm.Money.Serialization.CurrencyJsonConverter.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, Riddersholm.Money.Currency value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Riddersholm.Money.Serialization.ExchangeRateJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Riddersholm.Money.ExchangeRate
+override Riddersholm.Money.Serialization.ExchangeRateJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Riddersholm.Money.ExchangeRate value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Riddersholm.Money.Serialization.MoneyJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Riddersholm.Money.Money
 override Riddersholm.Money.Serialization.MoneyJsonConverter.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Riddersholm.Money.Money
 override Riddersholm.Money.Serialization.MoneyJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Riddersholm.Money.Money value, System.Text.Json.JsonSerializerOptions! options) -> void

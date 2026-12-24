@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-24
+
 ### Fixed
 
 - **The generator loads in every supported SDK again.** A dependency update on `main` had raised the
@@ -31,7 +33,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   today, but Blazor WebAssembly and .NET MAUI could not have run one that was added later.
 - Microsoft.SourceLink.GitHub is no longer referenced; the SDK bundles it.
 
-### Upgrading
+### Upgrading to 1.3.0
 
 If you read JSON amounts from a sender that writes more than 28 significant digits, reading now fails where
 it used to round. Have the sender round, or read the number as a string and round it yourself.
@@ -406,7 +408,8 @@ Every item below returned a plausible, wrong answer before its fix, and each has
 - Nullable `Money?` support, a single-column text mapping by convention, and value comparers that treat
   `100 DKK` and `100.00 DKK` as the same money rather than as a modification.
 
-[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Riddersholm1/Money/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Riddersholm1/Money/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Riddersholm1/Money/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Riddersholm1/Money/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Riddersholm1/Money/compare/v1.0.0...v1.1.0
