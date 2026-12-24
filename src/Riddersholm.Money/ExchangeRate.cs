@@ -1,4 +1,7 @@
-﻿namespace Riddersholm.Money;
+﻿using System.Text.Json.Serialization;
+using Riddersholm.Money.Serialization;
+
+namespace Riddersholm.Money;
 
 /// <summary>
 /// A rate for converting between two currencies.
@@ -25,6 +28,7 @@
 /// Money euros = rate.Convert(new Money(100m, Currency.DKK)).Round();   // 13.40 EUR
 /// </code>
 /// </example>
+[JsonConverter(typeof(ExchangeRateJsonConverter))]
 public readonly record struct ExchangeRate
 {
     /// <summary>Creates a rate for converting from one currency to another.</summary>

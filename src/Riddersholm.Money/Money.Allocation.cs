@@ -68,16 +68,20 @@ public readonly partial record struct Money
             return;
         }
 
-        decimal decimalEach = decimal.Truncate(units / count);
-        decimal decimalRemainder = units - (decimalEach * count);
-        int decimalExtra = (int)Math.Abs(decimalRemainder);
-        decimal decimalStep = Math.Sign(decimalRemainder);
+        // Int128, because decimal division rounds. Half of decimal.MaxValue needs one digit more than
+        // decimal has, so it came back rounded up, and the parts exceeded the whole.
+        var wideUnits = (Int128)units;
+        Int128 wideEach = wideUnits / count;
+        Int128 wideRemainder = wideUnits - (wideEach * count);
+        int wideExtra = (int)Int128.Abs(wideRemainder);
 
-        for (int i = 0; i < count; i++)
-        {
-            decimal share = i < decimalExtra ? decimalEach + decimalStep : decimalEach;
-            destination[i] = new Money(share / unitsPerMajor, Currency);
-        }
+        var smaller = new Money((decimal)wideEach / unitsPerMajor, Currency);
+        Money larger = wideExtra == 0
+            ? smaller
+            : new Money((decimal)(wideEach + Int128.Sign(wideRemainder)) / unitsPerMajor, Currency);
+
+        destination[..wideExtra].Fill(larger);
+        destination[wideExtra..].Fill(smaller);
     }
 
     /// <summary>Splits the amount in proportion to integer weights.</summary>
@@ -331,11 +335,16 @@ public readonly partial record struct Money
     }
 
     /// <summary>
+    /// The largest split whose spare units are handed out by searching rather than sorting.
+    /// </summary>
+    private const int MaximumSearchedRecipients = 64;
+
+    /// <summary>
     /// Hands the units that truncation left behind to whoever was shortchanged most, one at a time.
     /// </summary>
     /// <remarks>
-    /// Ties go to the earlier position because the comparison is a strict <c>&gt;</c>, and the values
-    /// being compared are exact — the whole point of computing them as integers.
+    /// Ties go to the earlier position, and the values being compared are exact — the whole point of
+    /// computing them as integers.
     /// </remarks>
     private static void Distribute<T>(T remainder, Span<T> shortfalls, Span<decimal> shares)
         where T : System.Numerics.IBinaryInteger<T>
@@ -365,7 +374,35 @@ public readonly partial record struct Money
             outstanding -= bulk * recipients;
         }
 
-        for (int spare = int.CreateChecked(outstanding); spare > 0; spare--)
+        int spares = int.CreateChecked(outstanding);
+
+        // Searching for the largest shortfall once per spare unit is quadratic: 50,000 recipients took
+        // seconds. Past a few dozen, sorting once is cheaper; below that it costs more than it saves.
+        if (count > MaximumSearchedRecipients)
+        {
+            var order = new (T Shortfall, int Position)[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                order[i] = (shortfalls[i], i);
+            }
+
+            // Position is part of the key because the sort is not stable, and a tie goes to the earlier one.
+            Array.Sort(order, static (left, right) =>
+            {
+                int byShortfall = right.Shortfall.CompareTo(left.Shortfall);
+                return byShortfall != 0 ? byShortfall : left.Position.CompareTo(right.Position);
+            });
+
+            for (int i = 0; i < spares; i++)
+            {
+                shares[order[i].Position] += step;
+            }
+
+            return;
+        }
+
+        for (int spare = spares; spare > 0; spare--)
         {
             int best = 0;
 

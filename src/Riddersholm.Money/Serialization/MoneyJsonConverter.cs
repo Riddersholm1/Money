@@ -22,24 +22,14 @@ namespace Riddersholm.Money.Serialization;
 /// <para>
 /// Amounts are written exactly. A non-canonical <c>100.005 DKK</c> serialises with all three decimals
 /// rather than being quietly rounded to the currency's two — round-tripping through JSON must not
-/// change an amount.
+/// change an amount. Reading holds to the same rule: an amount with more digits than <see cref="decimal"/>
+/// can hold is refused rather than rounded, and so is one too small for it, which would read as zero.
 /// </para>
 /// </remarks>
 public sealed class MoneyJsonConverter : JsonConverter<Money>
 {
     private static readonly JsonEncodedText AmountName = JsonEncodedText.Encode("amount");
     private static readonly JsonEncodedText CurrencyName = JsonEncodedText.Encode("currency");
-
-    /// <summary>
-    /// The number forms a quoted amount may take: an optional leading minus and a decimal point —
-    /// exactly what <see cref="decimal.ToString(IFormatProvider)"/> writes under the invariant culture.
-    /// </summary>
-    /// <remarks>
-    /// Narrower than <see cref="NumberStyles.Number"/> on purpose. That style allows group separators,
-    /// and under the invariant culture it reads <c>"1,5"</c> as fifteen. No exponent either: decimal
-    /// parsing turns <c>"1e-30"</c> into zero without complaint.
-    /// </remarks>
-    private const NumberStyles QuotedAmountStyles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
 
     /// <summary>Creates a converter that writes the default object form.</summary>
     public MoneyJsonConverter()
@@ -131,9 +121,13 @@ public sealed class MoneyJsonConverter : JsonConverter<Money>
         // Only the exact shape the 'R' format writes. The general parser accepts group separators, and
         // under the invariant culture that reads "1,5 DKK" — a European writing one and a half — as
         // fifteen kroner. A document is not a place to guess what someone meant.
-        return Money.TryParse(text, Money.RoundTripStyles, CultureInfo.InvariantCulture, out Money value)
-            ? value
-            : throw new JsonException($"'{text}' is not a Money in the round-trip form, such as '100.50 DKK'.");
+        if (!Money.TryParse(text, Money.RoundTripStyles, CultureInfo.InvariantCulture, out Money value))
+        {
+            throw new JsonException($"'{text}' is not a Money in the round-trip form, such as '100.50 DKK'.");
+        }
+
+        ExactDecimal.ThrowIfInexact(text, value.Amount);
+        return value;
     }
 
     private static Money ReadObject(ref Utf8JsonReader reader)
@@ -172,7 +166,7 @@ public sealed class MoneyJsonConverter : JsonConverter<Money>
                 }
 
                 reader.Read();
-                amount = ReadAmount(ref reader);
+                amount = ExactDecimal.Read(ref reader, "amount");
             }
             else if (NameEquals(ref reader, CurrencyName.EncodedUtf8Bytes))
             {
@@ -218,24 +212,13 @@ public sealed class MoneyJsonConverter : JsonConverter<Money>
         return System.Text.Ascii.EqualsIgnoreCase(unescaped[..written], lowerCaseName);
     }
 
-    private static decimal ReadAmount(ref Utf8JsonReader reader) =>
-        reader.TokenType switch
-        {
-            JsonTokenType.Number => reader.GetDecimal(),
-            // Accepted whichever format was configured, so a quoted amount never fails to load.
-            JsonTokenType.String => decimal.TryParse(reader.GetString(), QuotedAmountStyles, CultureInfo.InvariantCulture, out decimal parsed)
-                    ? parsed
-                    : throw new JsonException("The 'amount' property is not a plain decimal number such as \"100.50\"."),
-            _ => throw new JsonException($"Expected a number for 'amount' but found {reader.TokenType}.")
-        };
-
-    private static Currency ReadCurrency(ref Utf8JsonReader reader)
+    internal static Currency ReadCurrency(ref Utf8JsonReader reader, string property = "currency")
     {
         if (reader.TokenType == JsonTokenType.Null)
         {
             // "currency": null would otherwise become XXX, silently relabelling a real amount as
             // having no currency. If the document means XXX, it can say "XXX".
-            throw new JsonException("The 'currency' property is null. Write the ISO 4217 code, or \"XXX\" for no currency.");
+            throw new JsonException($"The '{property}' property is null. Write the ISO 4217 code, or \"XXX\" for no currency.");
         }
 
         if (reader.TokenType != JsonTokenType.String)

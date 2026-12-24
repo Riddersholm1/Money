@@ -145,6 +145,15 @@ The correct version is 2–3× faster, which was not the goal and is worth being
 multiplication and division are far more expensive than `Int128`'s, and the original code was paying
 for a rounding step it did not want in the first place. Allocation counts are unchanged.
 
+Splits of more than 64 parts sort the shortfalls instead of searching for the largest one per spare unit,
+which was quadratic. These are single stopwatch runs on .NET 10, not BenchmarkDotNet figures:
+
+| Recipients | searching | sorting |
+|---|---:|---:|
+| 1,000 | 0.9 ms | 0.13 ms |
+| 5,000 | 21.5 ms | 0.86 ms |
+| 50,000 | 5,068 ms | 11 ms |
+
 ## JSON
 
 | Operation | Time | Allocated |

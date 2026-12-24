@@ -1,4 +1,6 @@
-﻿using System.Text.Json;
+﻿using System.Buffers;
+using System.Globalization;
+using System.Text.Json;
 using Riddersholm.Money.Serialization;
 using Xunit;
 using static Riddersholm.Money.Tests.TestMoney;
@@ -184,6 +186,88 @@ public sealed class MoneyJsonTests
 
         Assert.Equal("""{"amount":100.50,"currency":"DKK"}""", System.Text.Encoding.UTF8.GetString(utf8));
         Assert.Equal(Dkk(100.50m), JsonSerializer.Deserialize<Money>(utf8));
+    }
+
+    /// <summary>
+    /// An amount <see cref="decimal"/> cannot hold used to be read as the nearest one it can, and 1e-30 as
+    /// zero, which nobody downstream can tell from an amount that was meant.
+    /// </summary>
+    [Theory]
+    [InlineData("1e-30")]
+    [InlineData("0.00000000000000000000000000001")]
+    [InlineData("1.00000000000000000000000000001")]
+    [InlineData("12345678901234567890.1234567899")]
+    [InlineData("99999999999999999999999999999.9")]
+    [InlineData("0.99999999999999999999999999999")]
+    public void An_amount_decimal_cannot_hold_exactly_is_refused(string amount)
+    {
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Money>($$"""{"amount":{{amount}},"currency":"DKK"}"""));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Money>($$"""{"amount":"{{amount}}","currency":"DKK"}"""));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Money>($"\"{amount} DKK\""));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<Money, int>>($$"""{"{{amount}} DKK":1}"""));
+    }
+
+    [Theory]
+    [InlineData("79228162514264337593543950335", "79228162514264337593543950335")]
+    [InlineData("-0.0000000000000000000000000001", "-0.0000000000000000000000000001")]
+    [InlineData("1.5000000000000000000000000000000000000000", "1.5")]
+    [InlineData("0000000000000000000000000000000000000001.5", "1.5")]
+    [InlineData("0.0000000000000000000000000000000000000000", "0")]
+    public void A_long_amount_that_is_exact_is_accepted(string amount, string expected)
+    {
+        Money money = Dkk(decimal.Parse(expected, CultureInfo.InvariantCulture));
+
+        Assert.Equal(money, JsonSerializer.Deserialize<Money>($$"""{"amount":"{{amount}}","currency":"DKK"}"""));
+        Assert.Equal(money, JsonSerializer.Deserialize<Money>($"\"{amount} DKK\""));
+
+        if (!amount.StartsWith("00", StringComparison.Ordinal)) // not a JSON number
+        {
+            Assert.Equal(money, JsonSerializer.Deserialize<Money>($$"""{"amount":{{amount}},"currency":"DKK"}"""));
+        }
+    }
+
+    /// <summary>JavaScript writes small and large numbers this way, so exponents as such stay readable.</summary>
+    [Theory]
+    [InlineData("1e-7", "0.0000001")]
+    [InlineData("1.50E+3", "1500")]
+    [InlineData("-12e2", "-1200")]
+    [InlineData("0e-40", "0")]
+    public void A_numeric_amount_with_an_exponent_is_read_when_it_is_exact(string amount, string expected) =>
+        Assert.Equal(
+            Dkk(decimal.Parse(expected, CultureInfo.InvariantCulture)),
+            JsonSerializer.Deserialize<Money>($$"""{"amount":{{amount}},"currency":"DKK"}"""));
+
+    /// <summary>
+    /// A reader over a segmented buffer, such as a pipe's, can hold a number in two pieces. The check must
+    /// see both. Deserialising a stream does not get here: the serializer joins the pieces first.
+    /// </summary>
+    [Fact]
+    public void The_exactness_check_sees_a_number_split_across_buffers()
+    {
+        Assert.Throws<JsonException>(() => ReadSplitInsideTheNumber("1.00000000000000000000000000001"));
+        Assert.Equal(Dkk(1.5m), ReadSplitInsideTheNumber("1.50000000000000000000000000000"));
+
+        static Money ReadSplitInsideTheNumber(string amount)
+        {
+            byte[] json = System.Text.Encoding.UTF8.GetBytes($$"""{"amount":{{amount}},"currency":"DKK"}""");
+            Segment first = new(json.AsMemory(0, 15));
+            Segment second = first.Append(json.AsMemory(15));
+            Utf8JsonReader reader = new(new ReadOnlySequence<byte>(first, 0, second, second.Memory.Length));
+
+            return JsonSerializer.Deserialize<Money>(ref reader);
+        }
+    }
+
+    private sealed class Segment : ReadOnlySequenceSegment<byte>
+    {
+        public Segment(ReadOnlyMemory<byte> memory) => Memory = memory;
+
+        public Segment Append(ReadOnlyMemory<byte> memory)
+        {
+            Segment next = new(memory) { RunningIndex = RunningIndex + Memory.Length };
+            Next = next;
+            return next;
+        }
     }
 
     private sealed record Invoice(string Reference, Money Total);

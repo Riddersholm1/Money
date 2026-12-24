@@ -148,7 +148,10 @@ internal static class CurrencyFormatCache
         && RegionCurrencyCode(culture) is { } code
         && string.Equals(code, currency.Code, StringComparison.Ordinal);
 
-    private static string? RegionCurrencyCode(CultureInfo culture) =>
+    /// <summary>
+    /// The ISO code of the currency the culture's region uses, or <see langword="null"/> when it has no region.
+    /// </summary>
+    internal static string? RegionCurrencyCode(CultureInfo culture) =>
         RegionCurrencies.GetOrAdd(culture.Name, static name =>
         {
             if (name.Length == 0)

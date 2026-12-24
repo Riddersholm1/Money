@@ -3,7 +3,6 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="Build / packaging">
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Source generator">
@@ -17,13 +16,15 @@
       to it would make the generator fail to load for every .NET 10 SDK user — a breaking change for a
       package that otherwise still supports them. Dependabot ignores minor and major bumps of it for
       that reason: in Roslyn's versioning a minor bump is a new compiler, which is exactly the break.
-      Raise it on purpose, when the oldest SDK this repository supports moves.
+      Raise it on purpose, when the oldest SDK this repository supports moves. A test in
+      ProductionReadinessGeneratorTests fails if anything raises it by accident.
 
       Microsoft.CodeAnalysis.Analyzers is different: it only analyses the generator's own source while
       this repository builds, with PrivateAssets="all", so it never reaches a consumer and can follow
-      the SDK's compiler rather than the generator's floor.
+      the SDK's compiler rather than the generator's floor. Raise it by hand: Dependabot moves the two
+      together, whatever its ignore rules say about CSharp, so it is told to leave both alone.
     -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
   </ItemGroup>
   <!--
@@ -34,14 +35,14 @@
     new target framework, and that is a deliberate change rather than a version bump.
   -->
   <ItemGroup Label="Entity Framework Core (net10.0)" Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Entity Framework Core (net11.0)" Condition="'$(TargetFramework)' != 'net10.0'">
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="SQLite (test-only)">
     <!--

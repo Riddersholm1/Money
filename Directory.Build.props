@@ -58,7 +58,7 @@
       whose internal feed is behind a VPN that happens to be down.
 
       Neither is a reason to stop working, but both are certainly a reason to stop shipping. The
-      "Audit dependencies" job in .github/workflows/ci.yml re-runs restore with these promoted back
+      "Audit dependencies" job in .github/workflows/pipeline.yml re-runs restore with these promoted back
       to errors, so the signal is not lost — it just no longer lands on the inner loop.
     -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>

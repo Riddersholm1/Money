@@ -29,6 +29,25 @@ public sealed class MoneyAllocationTests
         Assert.Equal(Dkk(-10m), parts.Sum());
     }
 
+    /// <summary>
+    /// Dividing the largest decimal by two rounds up, because the exact half needs a digit decimal does
+    /// not have. The parts then added up to more than the whole, and taking the remainder overflowed.
+    /// </summary>
+    [Theory]
+    [InlineData("79228162514264337593543950335", 2)]
+    [InlineData("-79228162514264337593543950335", 2)]
+    [InlineData("79228162514264337593543950335", 7)]
+    [InlineData("79228162514264337593543950334", 64)]
+    public void The_largest_amounts_allocate_exactly(string amount, int count)
+    {
+        Money total = new(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), Currency.JPY);
+
+        Money[] parts = total.Allocate(count);
+
+        Assert.Equal(total, parts.Sum());
+        Assert.InRange(Math.Abs(parts[0].Amount - parts[^1].Amount), 0m, 1m);
+    }
+
     [Fact]
     public void Allocating_to_one_recipient_returns_the_whole_amount() =>
         Assert.Equal([Dkk(10m)], Dkk(10m).Allocate(1));

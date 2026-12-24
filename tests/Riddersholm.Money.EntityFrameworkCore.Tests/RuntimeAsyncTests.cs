@@ -34,5 +34,25 @@ public sealed class RuntimeAsyncTests
 #endif
     }
 
+    /// <summary>
+    /// The shipped assemblies must stay loadable on Mono, which runs Blazor WebAssembly and .NET MAUI and
+    /// cannot execute a runtime-async method. NuGet hands those apps the same net11.0 build as everyone
+    /// else, so one such method would be an <see cref="InvalidProgramException"/> in their application.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(Money))]
+    [InlineData(typeof(MoneyValueConverter))]
+    public void The_shipped_assemblies_contain_no_runtime_async_methods(Type shipped)
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+        IEnumerable<string> runtimeAsync = shipped.Assembly.GetTypes()
+            .SelectMany(type => type.GetMethods(all))
+            .Where(method => method.MethodImplementationFlags.HasFlag(MethodImplAttributes.Async))
+            .Select(method => $"{method.DeclaringType}.{method.Name}");
+
+        Assert.Empty(runtimeAsync);
+    }
+
     private static async Task YieldOnceAsync() => await Task.Yield();
 }

@@ -215,4 +215,15 @@ public sealed class MoneyParsingTests
             && Money.TryParse(System.Text.Encoding.UTF8.GetBytes(text), Invariant, out Money fromBytes)
             && fromChars == fromBytes;
     }
+
+    /// <summary>A neutral culture has a currency symbol but no region, so the symbol names no currency.</summary>
+    [Fact]
+    public void A_symbol_from_a_culture_without_a_region_is_refused()
+    {
+        CultureInfo neutral = CultureInfo.GetCultureInfo("da");
+        string text = $"100 {neutral.NumberFormat.CurrencySymbol}";
+
+        Assert.False(Money.TryParse(text, neutral, out _));
+        Assert.False(Money.TryParse(text, neutral, out _)); // and again, from the cache
+    }
 }

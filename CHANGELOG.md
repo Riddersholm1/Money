@@ -7,6 +7,35 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The generator loads in every supported SDK again.** A dependency update on `main` had raised the
+  Roslyn version it compiles against to 5.13, newer than the compiler in either the .NET 10 or the .NET 11
+  SDK, so it failed with `CS9057` and generated nothing. It is back on 5.9 and a test now holds it there.
+  No published version was affected.
+- **`ExchangeRate` survives JSON.** It was written correctly but always read back as
+  `default(ExchangeRate)`. The new `ExchangeRateJsonConverter` applies automatically and keeps the shape
+  that was written before.
+- **An amount in JSON that `decimal` cannot hold exactly is refused** with a `JsonException`. It used to be
+  rounded, and `1e-30` read as zero. See "Upgrading" below.
+- **The largest amounts allocate exactly.** `Allocate(count)` threw `OverflowException` close to
+  `decimal.MaxValue`, because dividing by `count` rounded up.
+
+### Changed
+
+- `Allocate` by ratio no longer takes quadratic time. On .NET 10, splitting an amount 1,000 ways went from
+  0.9 ms to 0.13 ms, and 50,000 ways from 5 s to 11 ms. Splits of up to 64 parts are unchanged.
+- Parsing a culture's currency symbol, as in `100,50 kr.`, no longer allocates.
+- The EF Core package depends on EF Core 11.0.1 from its `net11.0` build and 10.0.16 from its `net10.0` build.
+- Runtime async is off for the shipped `net11.0` assemblies. They have no async methods, so nothing changes
+  today, but Blazor WebAssembly and .NET MAUI could not have run one that was added later.
+- Microsoft.SourceLink.GitHub is no longer referenced; the SDK bundles it.
+
+### Upgrading
+
+If you read JSON amounts from a sender that writes more than 28 significant digits, reading now fails where
+it used to round. Have the sender round, or read the number as a string and round it yourself.
+
 ## [1.2.1] — 2026-12-06
 
 No change to the libraries: this release ships the new package page to nuget.org.

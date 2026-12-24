@@ -75,7 +75,9 @@ Money.Parse("1,234.50 DKK", enUS);   // 1234.50 DKK — American separators
 
 Only *currency resolution* is restricted, because only symbols are ambiguous. Once the currency token
 is dealt with, the number goes to `decimal.TryParse`, so signs, parentheses, group separators and every
-culture's negative-currency pattern behave exactly as they do everywhere else in .NET.
+culture's negative-currency pattern behave exactly as they do everywhere else in .NET. That includes
+rounding digits beyond the 28 or 29 a `decimal` holds. Reading JSON is stricter and refuses such an amount;
+see [json.md](json.md#strict-reading).
 
 ## `MoneyStyles`
 

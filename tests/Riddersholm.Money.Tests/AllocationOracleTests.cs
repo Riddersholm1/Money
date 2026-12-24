@@ -112,6 +112,27 @@ public sealed class AllocationOracleTests
             [.. parts.Select(p => p.Amount)]);
     }
 
+    /// <summary>
+    /// Large splits hand out their spare units by sorting rather than by repeated search, and must agree
+    /// with the rule just as exactly. Small weights make ties the normal case.
+    /// </summary>
+    [Theory]
+    [InlineData(757_197, 65)]
+    [InlineData(-757_197, 200)]
+    [InlineData(999_999_937, 5_000)]
+    [InlineData(-4_999, 5_000)]
+    public void A_large_ratio_split_matches_the_integer_oracle(int minorUnits, int recipients)
+    {
+        Random random = new(recipients);
+        int[] weights = [.. Enumerable.Range(0, recipients).Select(_ => random.Next(0, 8))];
+
+        Money[] parts = new Money(minorUnits, Currency.JPY).Allocate(weights);
+
+        Assert.Equal(
+            [.. AllocateByRatio(minorUnits, weights).Select(b => (decimal)b)],
+            [.. parts.Select(p => p.Amount)]);
+    }
+
     /// <summary>The same defect, negative, where truncation runs the other way.</summary>
     [Fact]
     public void A_tie_is_broken_the_same_way_for_a_negative_total()

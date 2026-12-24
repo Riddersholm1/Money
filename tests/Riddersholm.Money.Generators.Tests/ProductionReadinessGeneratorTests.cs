@@ -138,4 +138,23 @@ public sealed class ProductionReadinessGeneratorTests
             Assert.Equal("1, 0,", lines[flags + 2].Trim());
         }
     }
+
+    /// <summary>
+    /// The Roslyn version the generator is compiled against is the oldest compiler that can load it. A
+    /// newer reference builds and passes every other test here, then fails with CS9057, and generates
+    /// nothing, for everyone on the .NET 10 SDK. A dependency update did exactly that once.
+    /// </summary>
+    [Fact]
+    public void The_generator_loads_in_the_dotnet_10_sdk_compiler()
+    {
+        Version[] roslyn =
+        [
+            .. typeof(CurrencyGenerator).Assembly.GetReferencedAssemblies()
+                .Where(name => name.Name!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal))
+                .Select(name => name.Version!)
+        ];
+
+        Assert.NotEmpty(roslyn);
+        Assert.All(roslyn, version => Assert.True(version < new Version(5, 10), $"The generator needs Roslyn {version}; the .NET 10 SDK has 5.9."));
+    }
 }
