@@ -9,7 +9,11 @@ namespace Riddersholm.Money.Benchmarks;
 public class FormattingBenchmarks
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private static readonly CultureInfo Danish = new("da-DK");
+
+    // Not new CultureInfo("da-DK"): that one is writable, and the format cache skips writable cultures on
+    // purpose, so the benchmark would report the uncached path as though it were the ordinary one.
+    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
+    private static readonly CultureInfo WritableDanish = new("da-DK");
 
     private readonly Money _money = new(1234.56m, Currency.DKK);
     private readonly NodaMoney.Money _nodaMoney = new(1234.56m, "DKK");
@@ -34,6 +38,12 @@ public class FormattingBenchmarks
     [BenchmarkCategory("Format")]
     public string Format_Localised() =>
         _money.ToString("C", Danish);
+
+    /// <summary>A culture that can still be changed, so its format is derived on every call.</summary>
+    [Benchmark]
+    [BenchmarkCategory("Format")]
+    public string Format_LocalisedWritableCulture() =>
+        _money.ToString("C", WritableDanish);
 
     /// <summary>The allocation-free path: straight into a caller-owned buffer.</summary>
     [Benchmark]

@@ -79,6 +79,31 @@ make sense are implemented individually.
 
 ---
 
+## Amounts are `decimal`, not `Decimal128`
+
+.NET 11 added IEEE 754 decimal types, and `Decimal128` holds 34 significant digits where `decimal` holds
+28 or 29. `Money` stays on `decimal` and has no `Decimal128` overloads.
+
+**Against:** a system that already works in `Decimal128` has to convert on the way in and out.
+
+**For:** no currency needs the extra digits, and storing them would be a breaking change that leaves .NET
+10 behind. `Decimal128` also brings values money must not have, `NaN` and infinity, which `decimal`
+cannot represent. Overloads for .NET 11 alone would give the package a different API on each framework, for
+a need nobody has reported. They can be added later without breaking anyone.
+
+Converting is short. Every `decimal` fits, so reading an amount out is implicit and exact. The other way
+is a cast that throws on `NaN`, infinity and anything out of range, but rounds digits that do not fit
+without saying so. Compare the two if that matters:
+
+```csharp
+Decimal128 wide = money.Amount;
+
+decimal amount = (decimal)value;          // value is a Decimal128
+if (amount != value) { /* digits were lost */ }
+```
+
+---
+
 ## `default(Money)` is the additive identity
 
 `default(Money)` is zero in `Currency.None`, and adding it to any amount returns the other operand.

@@ -1,50 +1,68 @@
 # Performance
 
-All figures below were measured with BenchmarkDotNet on .NET 10 (x64, Linux) against **NodaMoney
-2.7.0**, which is the closest comparable library and happens to make the opposite choice on the one
-design decision where speed and robustness pull apart. Reproduce them with:
+Unless a table says otherwise, the figures below were measured with BenchmarkDotNet on .NET 11.0.1 (x64,
+Linux) against **NodaMoney 2.11.0**, which is the closest comparable library and happens to make the
+opposite choice on the one design decision where speed and robustness pull apart. Reproduce them with:
 
 ```sh
 dotnet run -c Release --project bench/Riddersholm.Money.Benchmarks
 ```
 
-The figures have not been re-measured on .NET 11 since the package gained its `net11.0` build. The
-benchmark project now runs on .NET 11, so re-running it is how they should be refreshed — on a quiet
-machine, not a shared CI runner.
+The machine was an idle 4-core cloud VM (Intel Xeon, 2.6 GHz), not dedicated hardware. A second run
+reproduced the typical figure within 3% and nine in ten within 10%, so a smaller difference than that is
+noise. The few that varied more were measured again over four process launches, and that is the figure
+shown. Compare the columns of one table with each other, not with numbers from another machine.
 
-The arithmetic table below is from a full BenchmarkDotNet job. The remaining tables are short-job runs,
-which are indicative rather than publication-grade; re-run without `--job short` before quoting them.
+## .NET 11 against .NET 10
+
+The same code on the same machine, in a shorter run that measured each suite on one runtime and then the
+other:
+
+| Operation | .NET 10 | .NET 11 |
+|---|---:|---:|
+| `Currency.FromCode("DKK")` | 4.7 ns | 1.4 ns |
+| Equality | 5.7 ns | 3.6 ns |
+| Add | 7.5 ns | 7.7 ns |
+| `ToString("G")` | 102 ns | 81.7 ns |
+| `TryFormat(Span<byte>)` | 124 ns | 74.2 ns |
+| `Parse(string)` | 82.9 ns | 70.7 ns |
+| `Allocate(Span<Money>)`, 64 | 167 ns | 149 ns |
+| Serialize (reflection) | 199 ns | 166 ns |
+
+No operation is measurably slower on .NET 11, and every one allocates the same on both. The gains come
+from the runtime: the library's code is the same.
 
 ## Arithmetic
 
 | Operation | Riddersholm.Money | NodaMoney | bare `decimal` |
 |---|---:|---:|---:|
-| Create | 0.22 ns | 26.8 ns | — |
-| `Currency.FromCode("DKK")` | 2.2 ns | — | — |
-| Add | 4.7 ns | 22.8 ns | 5.8 ns |
-| Subtract | 4.7 ns | 27.7 ns | — |
-| Multiply | 2.1 ns | 31.1 ns | — |
-| Divide | 26.7 ns | 53.5 ns | — |
-| Round | 8.9 ns | — | 0.09 ns |
-| Equality | 2.9 ns | 1.5 ns | — |
-| Read `DecimalDigits` | 2.1 ns | — | — |
-| Read `Symbol` | 3.9 ns | — | — |
+| Create | 1.2 ns | 16.9 ns | — |
+| `Currency.FromCode("DKK")` | 1.5 ns | — | — |
+| Add | 7.6 ns | 19.3 ns | 7.6 ns |
+| Subtract | 7.9 ns | 19.2 ns | — |
+| Multiply | 3.9 ns | 27.1 ns | — |
+| Divide | 33.1 ns | 56.6 ns | — |
+| Round | 12.7 ns | — | 1.9 ns |
+| Equality | 3.4 ns | 4.0 ns | — |
+| Read `DecimalDigits` | 3.4 ns | — | — |
+| Read `Symbol` | 4.4 ns | — | — |
 
 **Nothing here allocates.**
 
-On addition, `Money` and a bare `decimal` measure within about a nanosecond of each other, and the
+On addition, `Money` and a bare `decimal` measure within a tenth of a nanosecond of each other, and the
 ordering between them is not stable enough to mean anything — the honest reading is that **the currency
 check costs nothing measurable**, not that adding money is faster than adding a number. An earlier
 version of this document reported the difference as though it were a result; it was harness noise.
 
 Two rows do deserve comment.
 
-**Equality is slower than NodaMoney's, and that is the design working as intended.** NodaMoney packs
-the currency into the unused bits of the `decimal`'s flags word, which gets `Money` down to 16 bytes and
-turns equality into a single 128-bit comparison. Ours is 24 bytes and compares two fields. The packed
-trick depends on `decimal`'s internal layout, needs reinterpretation to read back, and produces a
-`decimal` that is only valid as long as nothing inspects it closely. The stated priority for this
-library is correctness over micro-optimisation, so 1.7 ns is the price and this table is the receipt.
+**The wider struct no longer costs anything on equality.** NodaMoney packs the currency into the unused
+bits of the `decimal`'s flags word, which gets `Money` down to 16 bytes and turns equality into a single
+128-bit comparison. Ours is 24 bytes and compares two fields. On .NET 10 that made ours the slower one, by
+1.4 ns on this machine; on .NET 11 it is level or slightly ahead. The packed trick depends on `decimal`'s
+internal layout, needs reinterpretation to read back, and produces a `decimal` that is only valid as long
+as nothing inspects it closely. The stated priority for this library is correctness over
+micro-optimisation, so the choice would stand even if the gap came back.
 
 **Reading currency metadata does not allocate and does not run a static constructor.** Precision comes
 from a `ReadOnlySpan<byte>` over data embedded in the assembly, not from a `CurrencyInfo` object. That
@@ -55,14 +73,18 @@ would allocate the whole table the first time anyone rounded an amount.
 
 | Operation | Riddersholm.Money | NodaMoney |
 |---|---:|---:|
-| `ToString("G")` | 86 ns / 48 B | 163 ns / 392 B |
-| `ToString("C", da-DK)` | 125 ns / 48 B | — |
-| `TryFormat(Span<char>)` | 83 ns / **0 B** | — |
-| `TryFormat(Span<byte>)` | 98 ns / **0 B** | — |
-| `Parse(string)` | 57 ns / **0 B** | 165 ns / 168 B |
-| `Parse(ReadOnlySpan<char>)` | 61 ns / **0 B** | — |
-| `Parse(ReadOnlySpan<byte>)` | 61 ns / **0 B** | — |
-| `Currency.Parse("DKK")` | 2.2 ns / **0 B** | — |
+| `ToString("G")` | 85.2 ns / 48 B | 109 ns / 48 B |
+| `ToString("C")`, `CultureInfo.GetCultureInfo("da-DK")` | 148 ns / 48 B | — |
+| `ToString("C")`, `new CultureInfo("da-DK")` | 294 ns / 360 B | — |
+| `TryFormat(Span<char>)` | 73.6 ns / **0 B** | — |
+| `TryFormat(Span<byte>)` | 75.5 ns / **0 B** | — |
+| `Parse(string)` | 71.2 ns / **0 B** | 103 ns / **0 B** |
+| `Parse(ReadOnlySpan<char>)` | 70.9 ns / **0 B** | — |
+| `Parse(ReadOnlySpan<byte>)` | 77.2 ns / **0 B** | — |
+| `Currency.Parse("DKK")` | 1.4 ns / **0 B** | — |
+
+The two `C` rows differ only in the culture. One made with `new` can still be changed, so its format is
+derived on every call instead of cached; see [formatting.md](formatting.md).
 
 Parsing allocates nothing at all, and `ToString` allocates only the string it returns — the 48 bytes
 are the result, not overhead. Every formatting path goes through `TryFormat` into a stack buffer, so
@@ -77,9 +99,11 @@ otherwise grow it without bound. Past the cap, formatting still works — it jus
 
 | | Time | Allocated |
 |---|---:|---:|
-| `ToString("C")`, pair is cached | 140 ns | 48 B |
-| `ToString("C")`, past the cap | 292 ns | 360 B |
-| `ToString("C")`, past the cap, with the original cap check | **5364 ns** | 360 B |
+| `ToString("C")`, pair is cached | 133 ns | 48 B |
+| `ToString("C")`, past the cap | 285 ns | 360 B |
+| `ToString("C")`, past the cap, with the original cap check (earlier .NET 10 run) | **5364 ns** | 360 B |
+
+These rows use another culture and currency than the table above, so the cached figure differs a little.
 
 The extra 150 ns and 312 bytes on the middle row are one `NumberFormatInfo.Clone()` — the honest price
 of not memoising, and the reason the cap does not simply throw the cache away.
@@ -93,11 +117,14 @@ if anyone reintroduces the problem.
 
 ## Allocation (splitting an amount)
 
-| Recipients | `Allocate(n)` | `Allocate(Span<Money>)` | NodaMoney `Split` |
-|---|---:|---:|---:|
-| 3 | 63 ns / 96 B | **22 ns / 0 B** | 235 ns / 200 B |
-| 12 | 185 ns / 312 B | **36 ns / 0 B** | 638 ns / 344 B |
-| 64 | 903 ns / 1560 B | **148 ns / 0 B** | 2744 ns / 1176 B |
+| Recipients | `Allocate(n)` | `Allocate(Span<Money>)` | `Allocate(ratios)` | NodaMoney `Split` |
+|---|---:|---:|---:|---:|
+| 3 | 69.3 ns / 96 B | **42.0 ns / 0 B** | 213 ns / 96 B | 224 ns / 200 B |
+| 12 | 126 ns / 312 B | **57.0 ns / 0 B** | 645 ns / 312 B | 554 ns / 344 B |
+| 64 | 436 ns / 1,560 B | **148 ns / 0 B** | 5,906 ns / 4,704 B | 2,053 ns / 1,176 B |
+
+The two sections below tell how the code got here. Their before-and-after figures come from earlier runs on
+.NET 10, on a machine that was not recorded, so compare them with each other and not with the table above.
 
 ### A worked example of measuring before optimising
 
@@ -158,16 +185,16 @@ which was quadratic. These are single stopwatch runs on .NET 10, not BenchmarkDo
 
 | Operation | Time | Allocated |
 |---|---:|---:|
-| Serialize (reflection) | 142 ns | 96 B |
-| Serialize (source-generated) | 139 ns | 96 B |
-| Serialize to UTF-8 | 128 ns | 64 B |
-| Serialize compact (`"100.50 DKK"`) | 180 ns | 48 B |
-| Deserialize | 181 ns | 32 B |
-| Deserialize (source-generated) | 174 ns | 32 B |
-| Deserialize from UTF-8 | 176 ns | 32 B |
+| Serialize (reflection) | 164 ns | 96 B |
+| Serialize (source-generated) | 175 ns | 96 B |
+| Serialize to UTF-8 | 144 ns | 64 B |
+| Serialize compact (`"100.50 DKK"`) | 191 ns | 48 B |
+| Deserialize | 266 ns | 32 B |
+| Deserialize (source-generated) | 264 ns | 32 B |
+| Deserialize from UTF-8 | 253 ns | 32 B |
 
-The source-generated path is marginally faster and, more importantly, is the one that works under
-NativeAOT and full trimming.
+The source-generated path is no faster than reflection here, within noise. Use it because it is the one
+that works under NativeAOT and full trimming.
 
 ## What is deliberately not optimised
 

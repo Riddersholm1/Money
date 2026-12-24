@@ -81,7 +81,7 @@ generator emits two different things:
 
 **Scalar metadata** becomes `ReadOnlySpan<byte>` built from constant collection expressions, which the
 compiler lays out as a blob in the assembly. Reading `DecimalDigits` is an array index into static
-data: no allocation, no static constructor, ~2 ns.
+data: no allocation, no static constructor, a few nanoseconds.
 
 **Descriptive metadata** — names, symbols — becomes a `switch` returning string literals, and
 `CurrencyInfo` objects are materialised lazily and cached on first request. A program that only moves
@@ -95,9 +95,9 @@ The lookup is split in two to make this work: a sparse `switch` maps the packed 
 `decimal` (16) + `Currency` (4) + padding = 24.
 
 NodaMoney gets to 16 by hiding the currency in the unused bits of the `decimal`'s flags word. It works,
-and it is measurably faster for equality — see [performance.md](performance.md), which records the
-1.7 ns this costs us. It also depends on `decimal`'s internal layout, needs reinterpretation to read
-back, and yields a `decimal` that is only valid so long as nothing looks at it closely.
+and on .NET 10 it is measurably faster for equality, though no longer on .NET 11 — see
+[performance.md](performance.md). It also depends on `decimal`'s internal layout, needs reinterpretation
+to read back, and yields a `decimal` that is only valid so long as nothing looks at it closely.
 
 The stated priority is correctness over micro-optimisation. Twenty-four bytes still fits in registers
 on the paths that matter, still never allocates, and does not depend on a runtime implementation
