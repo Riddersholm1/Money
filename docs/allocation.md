@@ -130,9 +130,8 @@ Span<Money> shares = stackalloc Money[3];
 new Money(100m, Currency.DKK).Allocate([50, 30, 20], shares);
 ```
 
-These allocate nothing at all, and are several times faster — see
-[performance.md](performance.md), where a 64-way split into a caller-owned span costs 148 ns against
-903 ns for the array overload.
+These allocate nothing at all. The even split is also faster than the overload that returns an array, by
+more the more parts there are; [performance.md](performance.md) has the figures.
 
 ## Recipes
 
