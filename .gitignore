@@ -62,6 +62,8 @@ dlldata.c
 
 # Benchmark Results
 BenchmarkDotNet.Artifacts/
+# BenchmarkDotNet 0.16 builds each benchmark here, next to the project, while it runs
+.bdn/
 
 # .NET
 project.lock.json
