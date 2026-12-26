@@ -62,7 +62,7 @@ it makes every API change visible in review rather than accidental.
 ### Breaking-change check
 
 Every `dotnet pack` downloads the release named by `PackageValidationBaselineVersion` in
-[`src/Directory.Build.props`](src/Directory.Build.props) (today `1.2.1`) and compares the new package
+[`src/Directory.Build.props`](src/Directory.Build.props) (today `1.3.0`) and compares the new package
 with it, so removing or changing a published member fails CI with `CP0002` and similar errors, naming
 the member. This checks the compiled packages against what is actually on nuget.org; the
 `PublicAPI.Shipped.txt` files check the source against what you declared.
